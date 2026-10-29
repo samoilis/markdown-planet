@@ -1,6 +1,8 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "markdown-viewer",
+  // Personal account, so a deploy with the work login fails instead of landing there.
+  "account_id": "1b46ce862d7dee77cde128137920812b",
   "compatibility_date": "2026-10-01",
   // Static assets only: there is no Worker script, Cloudflare serves ./public as-is.
   "assets": {
