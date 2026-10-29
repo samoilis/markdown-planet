@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data: https: http:; media-src 'self' blob: https:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Markdown Viewer</title>
+<meta name="description" content="Προβολή και επεξεργασία τοπικών αρχείων Markdown, offline.">
+<meta name="theme-color" id="theme-color" content="#f8fafc">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="styles.css">
+<script type="module" src="app.js"></script>
+</head>
+<body class="empty">
+<header class="topbar">
+  <div class="tb-left">
+    <button class="icon-btn doc-only" id="btn-toc" title="Περιεχόμενα (Ctrl+B)" aria-label="Περιεχόμενα"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h11M4 18h14"/></svg></button>
+    <button class="icon-btn" id="btn-back" title="Πίσω (Alt+←)" aria-label="Πίσω" hidden><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <div class="doc-title">
+      <span id="doc-name">Markdown Viewer</span>
+      <span id="doc-dirty" class="dirty" title="Μη αποθηκευμένες αλλαγές" hidden></span>
+      <span id="doc-path" class="doc-path"></span>
+    </div>
+  </div>
+  <div class="tb-right">
+    <span id="live" class="live" title="Η προβολή ενημερώνεται αυτόματα όταν αλλάζει το αρχείο στον δίσκο" hidden><i></i><span>Live</span></span>
+    <button class="btn doc-only" id="btn-save" title="Αποθήκευση (Ctrl+S)" hidden><svg viewBox="0 0 24 24"><path d="M5 4h11l3 3v12a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/></svg><span class="label">Αποθήκευση</span></button>
+    <button class="btn" id="btn-open" title="Άνοιγμα αρχείου (Ctrl+O)"><svg viewBox="0 0 24 24"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2h8.5A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/></svg><span class="label">Άνοιγμα</span></button>
+    <button class="icon-btn" id="btn-recent" title="Πρόσφατα" aria-label="Πρόσφατα" aria-haspopup="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></button>
+    <button class="icon-btn doc-only" id="btn-edit" title="Επεξεργασία (Ctrl+E)" aria-label="Επεξεργασία" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button>
+    <button class="icon-btn" id="btn-theme" title="Θέμα" aria-label="Θέμα"></button>
+    <button class="icon-btn doc-only" id="btn-print" title="Εκτύπωση / PDF (Ctrl+P)" aria-label="Εκτύπωση"><svg viewBox="0 0 24 24"><path d="M7 9V4h10v5M7 17H5a1 1 0 0 1-1-1v-5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v5a1 1 0 0 1-1 1h-2"/><path d="M7 14h10v6H7z"/></svg></button>
+  </div>
+</header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar">
+    <section id="files-section" hidden>
+      <h2>Αρχεία</h2>
+      <ul id="files" class="file-list"></ul>
+    </section>
+    <section>
+      <h2>Περιεχόμενα</h2>
+      <nav id="toc" class="toc"></nav>
+    </section>
+    <footer id="doc-meta" class="doc-meta"></footer>
+  </aside>
+
+  <main id="main">
+    <div id="banner" class="banner" hidden>
+      <span id="banner-text"></span>
+      <span id="banner-actions" class="banner-actions"></span>
+      <button class="icon-btn small" id="banner-close" aria-label="Κλείσιμο"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+
+    <section id="welcome" class="welcome">
+      <img src="icons/icon.svg" alt="" width="72" height="72">
+      <h1>Markdown Viewer</h1>
+      <p class="lead">Άνοιξε ένα αρχείο <code>.md</code> ή σύρε το οπουδήποτε σε αυτό το παράθυρο.</p>
+      <div class="actions">
+        <button class="btn primary" id="w-open">Άνοιγμα αρχείου</button>
+        <button class="btn" id="w-new">Νέο αρχείο</button>
+        <button class="btn" id="w-sample">Δείγμα</button>
+        <button class="btn" id="w-install" hidden>Εγκατάσταση εφαρμογής</button>
+      </div>
+      <div id="w-recent" class="recent" hidden>
+        <h2>Πρόσφατα</h2>
+        <ul class="recent-list"></ul>
+      </div>
+      <details class="howto">
+        <summary>Ορισμός ως προεπιλεγμένη εφαρμογή στα Windows</summary>
+        <ol>
+          <li>Εγκατάστησε την εφαρμογή από Edge ή Chrome (κουμπί «Εγκατάσταση εφαρμογής» ή το εικονίδιο στη γραμμή διευθύνσεων).</li>
+          <li>Δεξί κλικ σε ένα αρχείο <code>.md</code> → <b>Άνοιγμα με</b> → <b>Επιλογή άλλης εφαρμογής</b>.</li>
+          <li>Διάλεξε <b>Markdown Viewer</b> και πάτα <b>Πάντα</b>.</li>
+          <li>Την πρώτη φορά ο browser ρωτά αν επιτρέπεις στην εφαρμογή να ανοίγει αρχεία. Επίτρεψέ το και τσέκαρε να θυμάται την επιλογή.</li>
+        </ol>
+      </details>
+      <p class="hints">
+        <span><kbd>Ctrl</kbd> <kbd>O</kbd> άνοιγμα</span>
+        <span><kbd>Ctrl</kbd> <kbd>E</kbd> επεξεργασία</span>
+        <span><kbd>Ctrl</kbd> <kbd>S</kbd> αποθήκευση</span>
+        <span><kbd>Ctrl</kbd> <kbd>B</kbd> περιεχόμενα</span>
+        <span><kbd>F5</kbd> ανανέωση</span>
+      </p>
+    </section>
+
+    <div id="doc" class="doc" hidden>
+      <div class="editor-pane">
+        <textarea id="editor" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Επεξεργαστής Markdown"></textarea>
+      </div>
+      <div class="preview-pane" id="preview">
+        <article id="content" class="markdown-body"></article>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div id="drop" class="drop" hidden><div>Άφησε το αρχείο για προβολή</div></div>
+<div id="recent-pop" class="popover" role="menu" hidden></div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<input type="file" id="file-input" accept=".md,.markdown,.mdown,.mkd,.mkdn,.mdwn,.txt,text/markdown" hidden>
+</body>
+</html>

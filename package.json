@@ -1,0 +1,13 @@
+{
+  "name": "markdown-viewer",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Installable PWA for viewing and editing local Markdown files.",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.155.0"
+  }
+}
