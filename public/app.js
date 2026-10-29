@@ -8,7 +8,7 @@ const $ = (sel) => document.querySelector(sel);
 const els = {
   docName: $('#doc-name'), docPath: $('#doc-path'), docDirty: $('#doc-dirty'), live: $('#live'),
   btnToc: $('#btn-toc'), btnBack: $('#btn-back'), btnSave: $('#btn-save'), btnOpen: $('#btn-open'),
-  btnRecent: $('#btn-recent'), btnEdit: $('#btn-edit'), btnTheme: $('#btn-theme'), btnPrint: $('#btn-print'),
+  btnRecent: $('#btn-recent'), btnEdit: $('#btn-edit'), btnTheme: $('#btn-theme'), btnPdf: $('#btn-pdf'),
   sidebar: $('#sidebar'), toc: $('#toc'), files: $('#files'), filesSection: $('#files-section'), meta: $('#doc-meta'),
   banner: $('#banner'), bannerText: $('#banner-text'), bannerActions: $('#banner-actions'), bannerClose: $('#banner-close'),
   welcome: $('#welcome'), wRecent: $('#w-recent'), wInstall: $('#w-install'),
@@ -178,7 +178,7 @@ function render() {
   buildToc(c);
   updateMeta();
   resolveImages(c, token);
-  renderMermaid(c, token);
+  mermaidDone = renderMermaid(c, token);
   updateFolderBanner();
   if (state.editing) setScrollRatio(els.preview, scrollRatio(els.editor));
 }
@@ -215,7 +215,7 @@ function enhanceCode(root) {
       const block = document.createElement('div');
       block.className = 'mermaid-block';
       block.dataset.src = code.textContent;
-      const key = `${effectiveTheme()}\n${code.textContent}`;
+      const key = `${diagramTheme()}\n${code.textContent}`;
       if (mermaidCache.has(key)) block.innerHTML = mermaidCache.get(key);
       else block.innerHTML = '<div class="mermaid-loading">Φόρτωση διαγράμματος…</div>';
       pre.replaceWith(block);
@@ -302,6 +302,7 @@ async function resolveImages(root, token) {
 
 let mermaidLoad = null;
 let mermaidSeq = 0;
+let mermaidDone = Promise.resolve();
 const mermaidCache = new Map();
 function loadMermaid() {
   return mermaidLoad ??= new Promise((resolve, reject) => {
@@ -316,7 +317,7 @@ function loadMermaid() {
 async function renderMermaid(root, token) {
   const blocks = [...root.querySelectorAll('.mermaid-block')];
   if (!blocks.length) return;
-  const theme = effectiveTheme();
+  const theme = diagramTheme();
   const showError = (el, msg) => {
     const pre = document.createElement('pre');
     pre.className = 'mermaid-error';
@@ -1020,12 +1021,59 @@ function downloadText(text) {
   return true;
 }
 
+// ---------- PDF export ----------
+// Uses the browser's print engine ("Save as PDF"), which keeps text selectable,
+// links clickable and diagrams as vectors.
+let printState = null;
+let lightDiagrams = false; // PDFs are always light, so diagrams are redrawn light for them
+
+function preparePrint() {
+  if (printState || !hasDoc()) return;
+  printState = { title: document.title, closed: [] };
+  // Chrome suggests the document title as the PDF file name.
+  document.title = state.name.replace(/\.[^.]+$/, '') || state.name;
+  for (const d of els.content.querySelectorAll('details:not([open]):not(.frontmatter)')) {
+    d.open = true;
+    printState.closed.push(d);
+  }
+  for (const img of els.content.querySelectorAll('img[loading="lazy"]')) img.loading = 'eager';
+}
+
+function restoreAfterPrint() {
+  if (!printState) return;
+  document.title = printState.title;
+  for (const d of printState.closed) d.open = false;
+  printState = null;
+  if (lightDiagrams) {
+    lightDiagrams = false;
+    render();
+  }
+}
+
+async function exportPdf() {
+  if (!hasDoc()) return;
+  closePopover();
+  if (effectiveTheme() === 'dark' && els.content.querySelector('.mermaid-block')) {
+    lightDiagrams = true;
+    render();
+  }
+  preparePrint();
+  const images = [...els.content.querySelectorAll('img')].filter((img) => !img.complete);
+  const ready = Promise.all([mermaidDone, ...images.map((img) => img.decode().catch(() => {}))]);
+  await Promise.race([ready, new Promise((r) => setTimeout(r, 5000))]);
+  window.print();
+}
+
+window.addEventListener('beforeprint', preparePrint);
+window.addEventListener('afterprint', restoreAfterPrint);
+
 // ---------- Theme ----------
 const THEMES = ['auto', 'light', 'dark'];
 const THEME_LABELS = { auto: 'αυτόματο', light: 'φωτεινό', dark: 'σκοτεινό' };
 const darkMQ = matchMedia('(prefers-color-scheme: dark)');
 let theme = THEMES.includes(lsGet('mdv-theme')) ? lsGet('mdv-theme') : 'auto';
 const effectiveTheme = () => theme === 'auto' ? (darkMQ.matches ? 'dark' : 'light') : theme;
+const diagramTheme = () => lightDiagrams ? 'light' : effectiveTheme();
 
 function applyTheme() {
   const root = document.documentElement;
@@ -1066,7 +1114,7 @@ els.btnSave.addEventListener('click', () => save());
 els.btnEdit.addEventListener('click', () => setEditing(!state.editing));
 els.btnToc.addEventListener('click', toggleToc);
 els.btnBack.addEventListener('click', goBack);
-els.btnPrint.addEventListener('click', () => window.print());
+els.btnPdf.addEventListener('click', exportPdf);
 els.btnTheme.addEventListener('click', () => {
   theme = THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length];
   lsSet('mdv-theme', theme);
@@ -1141,6 +1189,7 @@ window.addEventListener('keydown', (e) => {
   else if (mod && e.code === 'KeyS') { e.preventDefault(); save({ as: e.shiftKey }); }
   else if (mod && e.code === 'KeyE') { e.preventDefault(); setEditing(!state.editing); }
   else if (mod && e.code === 'KeyB') { e.preventDefault(); toggleToc(); }
+  else if (mod && !e.shiftKey && e.code === 'KeyP' && hasDoc()) { e.preventDefault(); exportPdf(); }
   else if (e.key === 'F5' || (mod && e.code === 'KeyR')) {
     if (state.handle) { e.preventDefault(); reloadFromDisk(); }
   } else if (e.altKey && e.key === 'ArrowLeft' && state.history.length) { e.preventDefault(); goBack(); }

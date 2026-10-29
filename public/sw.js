@@ -1,6 +1,8 @@
-// Offline support: the app shell is precached; everything same-origin is served
-// stale-while-revalidate, so a new deploy shows up on the next launch.
-const CACHE = 'mdv-v1';
+// Offline support. Requests go to the network first so the page and its scripts always
+// come from the same deploy; the cache is the fallback when offline or when the network
+// is slower than NETWORK_TIMEOUT.
+const CACHE = 'mdv-v2';
+const NETWORK_TIMEOUT = 3000;
 const SHELL = [
   './',
   'index.html',
@@ -17,7 +19,11 @@ const SHELL = [
 ];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL)).then(() => self.skipWaiting()));
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    await cache.addAll(SHELL.map((url) => new Request(url, { cache: 'reload' })));
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener('activate', (event) => {
@@ -31,20 +37,23 @@ self.addEventListener('fetch', (event) => {
   const { request } = event;
   const url = new URL(request.url);
   if (request.method !== 'GET' || url.origin !== self.location.origin) return;
+  // File launches and reloads of the app may carry a query string; they all share one shell entry.
+  const shell = request.mode === 'navigate' && /\/(index\.html)?$/.test(url.pathname);
 
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
-    // File launches and reloads may carry a query string; they all get the same shell.
-    const cached = await cache.match(request, { ignoreSearch: request.mode === 'navigate' }) ??
-      (request.mode === 'navigate' ? await cache.match('./') : undefined);
-    const network = fetch(request).then((response) => {
-      if (response.ok && response.type === 'basic') cache.put(request, response.clone());
+    const cacheKey = shell ? './' : request;
+    const network = fetch(url.href.split('#')[0], { cache: 'no-cache', credentials: 'same-origin' }).then((response) => {
+      if (response.ok) cache.put(cacheKey, response.clone());
       return response;
     });
-    if (cached) {
-      event.waitUntil(network.catch(() => {}));
-      return cached;
-    }
-    return network;
+    event.waitUntil(network.catch(() => {}));
+    const timeout = new Promise((resolve) => setTimeout(resolve, NETWORK_TIMEOUT));
+    try {
+      const response = await Promise.race([network, timeout]);
+      if (response) return response;
+    } catch {}
+    const cached = await cache.match(cacheKey, { ignoreSearch: shell });
+    return cached ?? network;
   })());
 });

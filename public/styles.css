@@ -532,19 +532,25 @@ kbd {
 @media print {
   :root:not(#_) {
     color-scheme: light;
-    --bg: #fff; --bg-soft: #f4f6f8; --border: #d8dde3; --text: #000; --text-soft: #444;
-    --accent: #1a4fc4; --code-bg: #f5f7f9; --mark: #fff1a8;
+    --bg: #fff; --bg-soft: #f4f6f8; --bg-chrome: #f8fafc; --border: #d8dde3; --text: #000; --text-soft: #444;
+    --accent: #1a4fc4; --accent-soft: #e8efff; --on-accent: #fff; --code-bg: #f5f7f9; --mark: #fff1a8;
     --hl-comment: #6a737d; --hl-keyword: #cf222e; --hl-string: #0a3069; --hl-number: #0550ae;
     --hl-title: #8250df; --hl-builtin: #953800; --hl-tag: #116329;
+    --hl-add: #116329; --hl-add-bg: #dafbe1; --hl-del: #82071e; --hl-del-bg: #ffebe9;
     --note: #0969da; --tip: #1a7f37; --important: #8250df; --warning: #9a6700; --caution: #cf222e;
   }
-  .topbar, .sidebar, .banner, .copy-btn, .anchor, .toast, .welcome, .editor-pane, .popover, .drop { display: none !important; }
-  main, body.editing main { padding: 0; }
+  @page { margin: 16mm 15mm 18mm; }
+  .topbar, .sidebar, .banner, .copy-btn, .anchor, .toast, .welcome, .editor-pane, .popover, .drop,
+  .markdown-body details.frontmatter, .mermaid-loading { display: none !important; }
+  main, body.editing main { display: block; height: auto; padding: 0; }
   body.editing .doc { display: block; height: auto; }
   body.editing .preview-pane { overflow: visible; padding: 0; }
-  .markdown-body { max-width: none; font-size: 11pt; }
-  .markdown-body pre { white-space: pre-wrap; break-inside: avoid; }
+  /* Keep code, table and alert backgrounds even when "Background graphics" is off. */
+  .markdown-body { max-width: none; font-size: 11pt; line-height: 1.55; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .markdown-body pre { white-space: pre-wrap; overflow: visible; break-inside: avoid; }
   .markdown-body pre code { white-space: pre-wrap; }
-  .markdown-body :is(h1, h2, h3, h4) { break-after: avoid; }
-  .markdown-body :is(img, table, .mermaid-block) { break-inside: avoid; }
+  .markdown-body :is(h1, h2, h3, h4, h5, h6) { break-after: avoid; break-inside: avoid; }
+  .markdown-body :is(img, tr, blockquote, .mermaid-block) { break-inside: avoid; }
+  .markdown-body table { display: table; width: auto; max-width: 100%; overflow: visible; }
+  .markdown-body :is(p, li) { orphans: 3; widows: 3; }
 }
