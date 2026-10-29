@@ -24,13 +24,14 @@
 
 ## Ανάπτυξη
 
-Η εφαρμογή είναι στατικά αρχεία στο `public/`, χωρίς βήμα build. Το Cloudflare Workers τα σερβίρει ως static assets.
+Η εφαρμογή είναι στατικά αρχεία στο `public/`, χωρίς βήμα build. Το Cloudflare Workers τα σερβίρει ως static assets στο https://markdown-viewer.samoilis.workers.dev.
 
 ```bash
 npm install
 npm run dev      # http://localhost:8787
-npm run deploy   # wrangler deploy
 ```
+
+Κάθε push στο `main` κάνει αυτόματα deploy μέσω του Cloudflare Workers Builds (`npx wrangler deploy`). Το ιστορικό των builds είναι στο dashboard: Worker → **Deployments** → **View build history**. Χειροκίνητο deploy γίνεται με `npm run deploy`, με σύνδεση στον λογαριασμό που ορίζει το `account_id` στο `wrangler.jsonc`.
 
 Για νέα έκδοση του service worker, άλλαξε το `CACHE` στο `public/sw.js`. Οι εγκατεστημένες εφαρμογές παίρνουν τα νέα αρχεία στο επόμενο άνοιγμα.
 
