@@ -49,6 +49,7 @@
     </section>
     <footer id="doc-meta" class="doc-meta"></footer>
   </aside>
+  <div id="sidebar-resizer" class="side-resizer" role="separator" aria-orientation="vertical" aria-label="Πλάτος πλαϊνής στήλης" tabindex="0" title="Σύρε για αλλαγή πλάτους · διπλό κλικ για επαναφορά"></div>
 
   <main id="main">
     <div id="banner" class="banner" hidden>
@@ -105,7 +106,10 @@
         <textarea id="editor" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Επεξεργαστής Markdown"></textarea>
       </div>
       <div class="preview-pane" id="preview">
-        <article id="content" class="markdown-body"></article>
+        <div class="column" id="column">
+          <article id="content" class="markdown-body"></article>
+          <div id="column-resizer" class="col-resizer" role="separator" aria-orientation="vertical" aria-label="Πλάτος κειμένου" tabindex="0" title="Σύρε για αλλαγή πλάτους κειμένου · διπλό κλικ για επαναφορά"><i></i></div>
+        </div>
       </div>
     </div>
   </main>
