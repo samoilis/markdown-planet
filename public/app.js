@@ -9,7 +9,9 @@ const els = {
   docName: $('#doc-name'), docPath: $('#doc-path'), docDirty: $('#doc-dirty'), live: $('#live'),
   btnToc: $('#btn-toc'), btnBack: $('#btn-back'), btnSave: $('#btn-save'), btnOpen: $('#btn-open'),
   btnRecent: $('#btn-recent'), btnEdit: $('#btn-edit'), btnTheme: $('#btn-theme'), btnPdf: $('#btn-pdf'),
-  sidebar: $('#sidebar'), toc: $('#toc'), files: $('#files'), filesSection: $('#files-section'), meta: $('#doc-meta'),
+  sidebar: $('#sidebar'), toc: $('#toc'), meta: $('#doc-meta'),
+  tabs: $('#tabs'), tabList: $('#tab-list'), tabNew: $('#tab-new'),
+  locked: $('#locked'), lockedName: $('#locked-name'), lockedOpen: $('#locked-open'), lockedClose: $('#locked-close'),
   banner: $('#banner'), bannerText: $('#banner-text'), bannerActions: $('#banner-actions'), bannerClose: $('#banner-close'),
   welcome: $('#welcome'), wRecent: $('#w-recent'), wInstall: $('#w-install'),
   doc: $('#doc'), editor: $('#editor'), preview: $('#preview'), content: $('#content'),
@@ -21,7 +23,7 @@ const MD_EXT = /\.(md|markdown|mdown|mkd|mkdn|mdwn|txt)$/i;
 const MD_TYPES = [{ description: 'Markdown', accept: { 'text/markdown': ['.md', '.markdown', '.mdown', '.mkd', '.mkdn', '.mdwn'], 'text/plain': ['.txt'] } }];
 const isRelative = (url) => !!url && !/^([a-z][a-z0-9+.-]*:|\/\/|#)/i.test(url.trim());
 const esc = (s) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const hasDoc = () => !document.body.classList.contains('empty');
+const hasDoc = () => state.loaded;
 
 const svg = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const ICONS = {
@@ -29,6 +31,7 @@ const ICONS = {
   check: svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
   file: svg('<path d="M14 3H7a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7z"/><path d="M14 3v4h4"/>'),
   plus: svg('<path d="M12 5v14M5 12h14"/>'),
+  close: svg('<path d="M7 7l10 10M17 7L7 17"/>'),
   auto: svg('<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/>'),
   light: svg('<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/>'),
   dark: svg('<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>'),
@@ -46,23 +49,31 @@ const MISSING_IMG = 'data:image/svg+xml,' + encodeURIComponent(
   '<g fill="none" stroke="#8b949e" stroke-width="2" stroke-linejoin="round"><rect x="62" y="30" width="36" height="28" rx="3"/>' +
   '<path d="M64 54l10-10 8 8 6-5 8 7"/></g><circle cx="88" cy="38" r="3" fill="#8b949e"/></svg>');
 
-const state = {
-  handle: null,      // FileSystemFileHandle of the open document, when we have one
+// Every open document lives in a tab. `state` is always the tab on screen
+// (or NO_TAB when nothing is open), so the rest of the code reads and writes the active document.
+let tabSeq = 0;
+const newTab = (init = {}) => ({
+  id: ++tabSeq,
+  loaded: false,     // false until the file has been read: restored tabs are read when first shown
+  handle: null,      // FileSystemFileHandle of the document, when we have one
   file: null,        // last File read from (or written to) disk
   name: '',
   text: '',          // current text (editor contents)
   savedText: '',     // text as it is on disk
   eol: '\n',
   dir: null,         // { handle, parts, granted }: a folder the user granted that contains the document
-  files: [],         // handles opened together (multi-select / multi-drop)
   history: [],       // handles to go back to after following a local link
-  editing: false,
   dirty: false,
   diskChanged: false,
-  saving: false,
-  banner: null,
   bannerDismissed: false,
-};
+  scroll: null,      // scroll positions to return to when the tab is shown again
+  images: new Map(), // blob URLs of local images
+  ...init,
+});
+const NO_TAB = Object.freeze(newTab());
+let tabs = [];
+let state = NO_TAB;
+const ui = { editing: false, saving: false, banner: null };
 
 // ---------- Storage ----------
 const idb = (() => {
@@ -111,7 +122,7 @@ const dayFmt = new Intl.DateTimeFormat('el-GR', { day: 'numeric', month: 'short'
 const fmtWhen = (at) => new Date(at).toDateString() === new Date().toDateString() ? timeFmt.format(at) : dayFmt.format(at);
 
 function showBanner(kind, text, actions, { warn = false } = {}) {
-  state.banner = kind;
+  ui.banner = kind;
   els.bannerText.textContent = text;
   els.bannerActions.replaceChildren(...actions.map(([label, fn, primary]) => {
     const b = document.createElement('button');
@@ -124,9 +135,9 @@ function showBanner(kind, text, actions, { warn = false } = {}) {
   els.banner.hidden = false;
 }
 function hideBanner(kind) {
-  if (kind && state.banner !== kind) return;
+  if (kind && ui.banner !== kind) return;
   els.banner.hidden = true;
-  state.banner = null;
+  ui.banner = null;
 }
 
 // ---------- Reading ----------
@@ -180,7 +191,7 @@ function render() {
   resolveImages(c, token);
   mermaidDone = renderMermaid(c, token);
   updateFolderBanner();
-  if (state.editing) setScrollRatio(els.preview, scrollRatio(els.editor));
+  if (ui.editing) setScrollRatio(els.preview, scrollRatio(els.editor));
 }
 
 function slugify(text, used) {
@@ -267,27 +278,28 @@ function enhanceLinks(root) {
   }
 }
 
-// Local images: blob URLs from the granted folder, cached per document.
-const imageCache = new Map();
-function clearImageCache() {
-  for (const url of imageCache.values()) URL.revokeObjectURL(url);
-  imageCache.clear();
+// Local images: blob URLs from the granted folder, cached per tab.
+function clearImageCache(tab = state) {
+  for (const url of tab.images.values()) URL.revokeObjectURL(url);
+  tab.images.clear();
 }
 
 async function resolveImages(root, token) {
+  const doc = state;
   const pending = [];
   for (const img of root.querySelectorAll('img[data-local-src]')) {
     const key = resolvePath(img.dataset.localSrc)?.join('/');
-    if (key && imageCache.has(key)) img.src = imageCache.get(key);
+    if (key && doc.images.has(key)) img.src = doc.images.get(key);
     else pending.push([img, key]);
   }
   for (const [img, key] of pending) {
     let url = null;
     if (key) {
       try {
-        const fh = await getFileAt(key.split('/'));
-        url = URL.createObjectURL(await fh.getFile());
-        imageCache.set(key, url);
+        const fh = await getFileAt(key.split('/'), doc.dir.handle);
+        const blobUrl = URL.createObjectURL(await fh.getFile());
+        if (token !== renderSeq) return URL.revokeObjectURL(blobUrl);
+        doc.images.set(key, url = blobUrl);
       } catch {}
     }
     if (token !== renderSeq) return;
@@ -377,10 +389,10 @@ let spyRaf = 0;
 const scheduleSpy = () => { spyRaf ||= requestAnimationFrame(updateSpy); };
 function updateSpy() {
   spyRaf = 0;
-  const scroller = state.editing ? els.preview : document.scrollingElement;
+  const scroller = ui.editing ? els.preview : document.scrollingElement;
   const atBottom = scroller.scrollTop > 0 && scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 4;
   // At the very bottom, the last heading that is on screen counts as current.
-  const line = atBottom ? innerHeight - 40 : state.editing ? els.preview.getBoundingClientRect().top + 40 : 100;
+  const line = atBottom ? innerHeight - 40 : ui.editing ? els.preview.getBoundingClientRect().top + 40 : 100;
   let current = null;
   for (const h of tocHeadings) {
     if (h.getBoundingClientRect().top <= line) current = h;
@@ -421,32 +433,55 @@ function updateHeader() {
 function setDirty(dirty) {
   state.dirty = dirty;
   els.docDirty.hidden = !dirty;
-  els.btnSave.hidden = !(state.editing || dirty);
+  els.btnSave.hidden = !(ui.editing || dirty);
   document.title = (dirty ? '● ' : '') + state.name;
+  els.tabList.querySelector(`[data-id="${state.id}"]`)?.classList.toggle('unsaved', dirty);
 }
 
 // ---------- Folder access (relative images and links) ----------
-async function locateDir() {
-  state.dir = null;
-  if (!state.handle) return;
+async function locateDir(handle) {
+  if (!handle) return null;
   let best = null;
   for (const dir of (await idb.get('dirs')) ?? []) {
     try {
-      const path = await dir.resolve(state.handle);
+      const path = await dir.resolve(handle);
       if (path && (!best || path.length < best.path.length)) best = { dir, path };
     } catch {}
   }
-  if (!best) return;
+  if (!best) return null;
   let granted = false;
   try { granted = (await best.dir.queryPermission({ mode: 'read' })) === 'granted'; } catch {}
-  state.dir = { handle: best.dir, parts: best.path.slice(0, -1), granted };
+  return { handle: best.dir, parts: best.path.slice(0, -1), granted };
+}
+
+// A folder that was just granted may also hold the documents of other tabs.
+async function refreshDirs(except) {
+  for (const tab of tabs) {
+    if (tab === except || !tab.loaded || tab.dir?.granted) continue;
+    const dir = await locateDir(tab.handle);
+    if (dir?.granted) {
+      tab.dir = dir;
+      clearImageCache(tab);
+    }
+  }
+  renderTabs();
+}
+
+function folderGranted(doc) {
+  clearImageCache(doc);
+  if (doc === state) {
+    updateHeader();
+    render();
+  }
+  refreshDirs(doc);
 }
 
 async function pickFolder() {
-  if (!state.handle || !('showDirectoryPicker' in window)) return false;
+  const doc = state;
+  if (!doc.handle || !('showDirectoryPicker' in window)) return false;
   try {
-    const dir = await window.showDirectoryPicker({ id: 'md-folder', mode: 'read', startIn: state.handle });
-    const path = await dir.resolve(state.handle);
+    const dir = await window.showDirectoryPicker({ id: 'md-folder', mode: 'read', startIn: doc.handle });
+    const path = await dir.resolve(doc.handle);
     if (!path) {
       toast('Ο φάκελος που επέλεξες δεν περιέχει αυτό το αρχείο.');
       return false;
@@ -456,10 +491,8 @@ async function pickFolder() {
       try { if (!(await d.isSameEntry(dir))) rest.push(d); } catch {}
     }
     await idb.set('dirs', [dir, ...rest].slice(0, 30));
-    state.dir = { handle: dir, parts: path.slice(0, -1), granted: true };
-    clearImageCache();
-    updateHeader();
-    render();
+    doc.dir = { handle: dir, parts: path.slice(0, -1), granted: true };
+    folderGranted(doc);
     return true;
   } catch (err) {
     if (err.name !== 'AbortError') toast(errorText(err));
@@ -468,20 +501,18 @@ async function pickFolder() {
 }
 
 async function grantDir() {
+  const doc = state;
   try {
-    state.dir.granted = (await state.dir.handle.requestPermission({ mode: 'read' })) === 'granted';
+    doc.dir.granted = (await doc.dir.handle.requestPermission({ mode: 'read' })) === 'granted';
   } catch {
-    state.dir.granted = false;
+    doc.dir.granted = false;
   }
-  if (state.dir.granted) {
-    clearImageCache();
-    render();
-  }
-  return state.dir.granted;
+  if (doc.dir.granted) folderGranted(doc);
+  return doc.dir.granted;
 }
 
 function updateFolderBanner() {
-  if (state.banner === 'conflict') return;
+  if (ui.banner === 'conflict') return;
   const needsFolder = state.handle && !state.bannerDismissed && 'showDirectoryPicker' in window &&
     !state.dir?.granted && els.content.querySelector('img[data-local-src]');
   if (!needsFolder) return hideBanner('folder');
@@ -509,8 +540,8 @@ function resolvePath(rel) {
   return parts.length ? parts : null;
 }
 
-async function getFileAt(parts) {
-  let dir = state.dir.handle;
+async function getFileAt(parts, root = state.dir.handle) {
+  let dir = root;
   for (const seg of parts.slice(0, -1)) dir = await dir.getDirectoryHandle(seg);
   const last = parts.at(-1);
   try {
@@ -527,7 +558,7 @@ async function getFileAt(parts) {
   }
 }
 
-async function openLocalLink(href) {
+async function openLocalLink(href, { inNewTab = false } = {}) {
   if (!state.handle) return toast('Οι τοπικοί σύνδεσμοι λειτουργούν για αρχεία που άνοιξαν από τον δίσκο.');
   if (!state.dir) {
     toast('Διάλεξε τον φάκελο του εγγράφου για να ακολουθήσεις τοπικούς συνδέσμους.');
@@ -539,7 +570,7 @@ async function openLocalLink(href) {
   let fh;
   try { fh = await getFileAt(parts); } catch { return toast(`Δεν βρέθηκε: ${parts.join('/')}`); }
   if (MD_EXT.test(fh.name)) {
-    if ((await openHandle(fh, { history: 'push' })) && hash) {
+    if ((await (inNewTab ? openHandles([fh]) : navigate(fh, 'push'))) && hash) {
       try { scrollToId(decodeURIComponent(hash)); } catch {}
     }
     return;
@@ -563,60 +594,209 @@ function confirmDiscard() {
   return !state.dirty || confirm(`Υπάρχουν μη αποθηκευμένες αλλαγές στο «${state.name}». Να απορριφθούν;`);
 }
 
-async function loadDocument({ handle = null, file = null, text = '', name = 'Νέο έγγραφο.md' }) {
-  state.handle = handle;
-  state.file = file;
-  state.name = file?.name ?? name;
-  state.eol = '\n';
-  if (file) ({ text, eol: state.eol } = await readText(file));
-  state.text = state.savedText = text;
-  state.diskChanged = false;
-  state.bannerDismissed = false;
-  hideBanner();
-  clearImageCache();
-  els.editor.value = text;
-  document.body.classList.remove('empty');
-  els.welcome.hidden = true;
-  els.doc.hidden = false;
-  els.live.hidden = !handle;
-  els.live.classList.remove('missing');
-  await locateDir();
-  setDirty(false);
-  updateHeader();
-  renderFileList();
-  render();
-  window.scrollTo(0, 0);
-  els.preview.scrollTop = 0;
-  els.editor.scrollTop = 0;
+const sameEntry = async (a, b) => { try { return await a.isSameEntry(b); } catch { return false; } };
+
+// Fills a tab with the contents of a file. Everything is read first, so the tab changes in one step.
+async function readInto(tab, handle, file) {
+  const { text, eol } = await readText(file);
+  const dir = await locateDir(handle);
+  Object.assign(tab, {
+    handle, file, name: file.name, text, savedText: text, eol, dir,
+    dirty: false, diskChanged: false, bannerDismissed: false, scroll: null, loaded: true,
+  });
 }
 
-// history: 'reset' (a new context), 'push' (followed a link), 'pop' (went back) or 'keep'
-async function openHandle(handle, { history = 'reset' } = {}) {
+// Reads a tab that only has a handle so far. Returns 'ok', 'locked' (no permission) or 'gone'.
+async function loadTab(tab, prompt) {
+  const mode = { mode: 'read' };
+  try {
+    let perm = tab.handle.queryPermission ? await tab.handle.queryPermission(mode) : 'granted';
+    if (perm !== 'granted' && prompt) perm = await tab.handle.requestPermission(mode);
+    if (perm !== 'granted') return 'locked';
+    await readInto(tab, tab.handle, await tab.handle.getFile());
+    remember(tab.handle);
+    return 'ok';
+  } catch (err) {
+    return err.name === 'NotFoundError' ? 'gone' : 'locked';
+  }
+}
+
+function stashView() {
+  clearTimeout(previewTimer);
+  if (state.loaded && !els.doc.hidden) state.scroll = { y: scrollY, editor: els.editor.scrollTop, preview: els.preview.scrollTop };
+}
+
+// Shows the active tab's document.
+function present() {
+  hideBanner();
+  els.editor.value = state.text;
+  document.body.classList.remove('empty');
+  els.welcome.hidden = true;
+  els.locked.hidden = true;
+  els.doc.hidden = false;
+  els.live.hidden = !state.handle;
+  els.live.classList.remove('missing');
+  setDirty(state.dirty);
+  updateHeader();
+  renderTabs();
+  render();
+  const { y = 0, editor = 0, preview = 0 } = state.scroll ?? {};
+  window.scrollTo(0, y);
+  els.editor.scrollTop = editor;
+  els.preview.scrollTop = preview;
+  if (state.diskChanged && state.dirty) showConflictBanner();
+  else checkForChanges();
+}
+
+// The active tab has nothing to show yet: it is being read, or it needs permission first.
+function showPlaceholder(locked) {
+  hideBanner();
+  document.body.classList.add('empty');
+  els.doc.hidden = true;
+  els.welcome.hidden = true;
+  els.locked.hidden = !locked;
+  els.lockedName.textContent = state.name;
+  els.docName.textContent = state.name;
+  els.docPath.textContent = '';
+  els.docDirty.hidden = true;
+  els.btnBack.hidden = true;
+  document.title = state.name;
+  renderTabs();
+}
+
+function showEmpty() {
+  setEditing(false);
+  state = NO_TAB;
+  hideBanner();
+  document.body.classList.add('empty');
+  els.doc.hidden = true;
+  els.locked.hidden = true;
+  els.docName.textContent = document.title = 'Markdown Viewer';
+  els.docPath.textContent = '';
+  els.docDirty.hidden = true;
+  els.btnBack.hidden = true;
+  renderTabs();
+  showWelcome();
+}
+
+// prompt: whether the browser may ask for permission (it only can right after a click or key press)
+async function activate(tab, { prompt = true } = {}) {
+  if (!tabs.includes(tab)) return false;
+  if (tab !== state) {
+    stashView();
+    state = tab;
+  }
+  if (!tab.loaded) {
+    showPlaceholder(false);
+    const result = await loadTab(tab, prompt);
+    if (result === 'gone') {
+      toast(`Το αρχείο «${tab.name}» δεν βρέθηκε.`);
+      await forget(tab.handle);
+      closeTab(tab, { force: true });
+      return false;
+    }
+    if (state !== tab) return result === 'ok';
+    if (result !== 'ok') {
+      showPlaceholder(true);
+      return false;
+    }
+  }
+  present();
+  saveSession();
+  return true;
+}
+
+function closeTab(tab, { force = false } = {}) {
+  const i = tabs.indexOf(tab);
+  if (i < 0) return;
+  if (!force && tab.dirty && !confirm(`Υπάρχουν μη αποθηκευμένες αλλαγές στο «${tab.name}». Να απορριφθούν;`)) return;
+  clearImageCache(tab);
+  tabs.splice(i, 1);
+  if (tab !== state) renderTabs();
+  else if (tabs.length) activate(tabs[i] ?? tabs[i - 1]);
+  else showEmpty();
+  saveSession();
+}
+
+function stepTab(delta) {
+  if (tabs.length > 1) activate(tabs[(tabs.indexOf(state) + delta + tabs.length) % tabs.length]);
+}
+
+function addTab(init) {
+  const tab = newTab(init);
+  tabs.push(tab);
+  return tab;
+}
+
+function renderTabs() {
+  document.documentElement.classList.toggle('has-tabs', tabs.length > 0);
+  els.tabs.hidden = !tabs.length;
+  els.tabList.replaceChildren(...tabs.map((t) => {
+    const el = document.createElement('div');
+    el.className = 'tab' + (t.dirty ? ' unsaved' : '');
+    el.dataset.id = t.id;
+    el.setAttribute('role', 'tab');
+    el.setAttribute('aria-selected', String(t === state));
+    el.tabIndex = 0;
+    el.title = t.dir ? [t.dir.handle.name, ...t.dir.parts, t.name].join(' / ') : t.name;
+    el.innerHTML = '<span class="tab-name"></span><i class="tab-dot"></i>' +
+      `<button type="button" class="tab-close" tabindex="-1" aria-label="Κλείσιμο καρτέλας" title="Κλείσιμο καρτέλας (Alt+W)">${ICONS.close}</button>`;
+    el.querySelector('.tab-name').textContent = t.name;
+    return el;
+  }));
+  els.tabList.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+
+// Opens each file in its own tab; a file that is already open just gets its tab shown.
+async function openHandles(handles) {
+  let first = null;
+  for (const handle of handles) {
+    let tab = null;
+    for (const t of tabs) {
+      if (t.handle && (await sameEntry(t.handle, handle))) { tab = t; break; }
+    }
+    tab ??= addTab({ handle, name: handle.name });
+    first ??= tab;
+  }
+  if (!first) return false;
+  renderTabs();
+  return activate(first);
+}
+
+// Files we only have the contents of (no handle): they can be viewed, but not followed or saved in place.
+async function openFiles(files) {
+  let first = null;
+  for (const file of files) {
+    const tab = newTab();
+    try { await readInto(tab, null, file); } catch (err) { toast(errorText(err)); continue; }
+    tabs.push(tab);
+    first ??= tab;
+  }
+  if (first) await activate(first);
+}
+
+// Replaces the document of the active tab: 'push' after following a link, 'pop' when going back.
+async function navigate(handle, history) {
   if (!confirmDiscard()) return false;
+  const tab = state;
   try {
     if (!(await ensurePermission(handle))) {
       toast('Δεν δόθηκε άδεια ανάγνωσης.');
       return false;
     }
     const file = await handle.getFile();
-    if (history === 'push' && state.handle) state.history.push(state.handle);
-    else if (history === 'pop') state.history.pop();
-    else if (history === 'reset') state.history = [];
-    await loadDocument({ handle, file });
+    if (history === 'push' && tab.handle) tab.history.push(tab.handle);
+    else if (history === 'pop') tab.history.pop();
+    clearImageCache(tab);
+    await readInto(tab, handle, file);
+    if (state === tab) present();
     remember(handle);
-    rememberSession(handle);
+    saveSession();
     return true;
   } catch (err) {
     toast(errorText(err));
     return false;
   }
-}
-
-async function openFile(file) {
-  if (!confirmDiscard()) return;
-  state.history = [];
-  state.files = [];
-  await loadDocument({ file });
 }
 
 async function pickFile() {
@@ -629,30 +809,16 @@ async function pickFile() {
   }
 }
 
-async function openHandles(handles) {
-  if (!handles.length) return;
-  const prev = state.files;
-  state.files = handles.length > 1 ? handles : [];
-  if (!(await openHandle(handles[0]))) state.files = prev;
-  renderFileList();
-}
-
 async function newDocument() {
-  if (!confirmDiscard()) return;
   closePopover();
-  state.history = [];
-  state.files = [];
-  await loadDocument({ text: '' });
+  await activate(addTab({ loaded: true, name: 'Νέο έγγραφο.md' }));
   setEditing(true);
 }
 
 async function openSample() {
-  if (!confirmDiscard()) return;
   try {
-    const res = await fetch('sample.md');
-    state.history = [];
-    state.files = [];
-    await loadDocument({ text: await res.text(), name: 'sample.md' });
+    const text = (await (await fetch('sample.md')).text()).replace(/\r\n?/g, '\n');
+    await activate(addTab({ loaded: true, name: 'sample.md', text, savedText: text }));
   } catch (err) {
     toast(errorText(err));
   }
@@ -660,20 +826,7 @@ async function openSample() {
 
 async function goBack() {
   const prev = state.history.at(-1);
-  if (prev) await openHandle(prev, { history: 'pop' });
-}
-
-function renderFileList() {
-  els.filesSection.hidden = state.files.length < 2;
-  els.files.replaceChildren(...state.files.map((h) => {
-    const li = document.createElement('li');
-    const b = document.createElement('button');
-    b.textContent = h.name;
-    b.classList.toggle('active', h === state.handle);
-    b.addEventListener('click', () => openHandle(h, { history: 'keep' }).then(renderFileList));
-    li.append(b);
-    return li;
-  }));
+  if (prev) await navigate(prev, 'pop');
 }
 
 // ---------- Recent files & session restore ----------
@@ -705,13 +858,7 @@ function recentButton(r) {
   b.querySelector('.when').textContent = fmtWhen(r.at);
   b.addEventListener('click', async () => {
     closePopover();
-    if (await openHandle(r.handle)) return;
-    try { await r.handle.getFile(); } catch (err) {
-      if (err.name === 'NotFoundError') {
-        await forget(r.handle);
-        if (!hasDoc()) showWelcome();
-      }
-    }
+    await openHandles([r.handle]);
   });
   return b;
 }
@@ -727,33 +874,49 @@ async function showWelcome() {
   }));
 }
 
+// Each window remembers its tabs. A reload restores that window's own tabs;
+// a fresh start without a file restores the tabs of the window that was used last.
 const sessionId = (() => {
   try {
     let id = sessionStorage.getItem('mdv-session');
     if (!id) sessionStorage.setItem('mdv-session', id = crypto.randomUUID());
     return id;
   } catch {
-    return null;
+    return crypto.randomUUID();
   }
 })();
 
-async function rememberSession(handle) {
-  if (!sessionId) return;
-  const all = (await idb.get('sessions')) ?? {};
-  all[sessionId] = { handle, at: Date.now() };
-  await idb.set('sessions', Object.fromEntries(Object.entries(all).sort((a, b) => b[1].at - a[1].at).slice(0, 20)));
+let sessionSaved = Promise.resolve();
+function saveSession() {
+  sessionSaved = sessionSaved.then(async () => {
+    const all = (await idb.get('sessions')) ?? {};
+    const open = tabs.filter((t) => t.handle);
+    all[sessionId] = { tabs: open.map((t) => ({ handle: t.handle, name: t.name })), active: open.indexOf(state), at: Date.now() };
+    await idb.set('sessions', Object.fromEntries(Object.entries(all).sort((a, b) => b[1].at - a[1].at).slice(0, 20)));
+  }).catch(() => {});
 }
 
-// After a page reload, reopen the document this window was showing.
 async function restoreSession() {
-  const saved = sessionId && (await idb.get('sessions'))?.[sessionId];
-  if (!saved) return false;
-  try {
-    if ((await saved.handle.queryPermission({ mode: 'read' })) !== 'granted') return false;
-    return await openHandle(saved.handle);
-  } catch {
-    return false;
+  const all = (await idb.get('sessions')) ?? {};
+  const saved = all[sessionId] ?? Object.values(all).sort((a, b) => b.at - a.at)[0];
+  // Sessions saved before tabs existed hold a single handle.
+  const entries = saved?.tabs ?? (saved?.handle ? [{ handle: saved.handle, name: saved.handle.name }] : []);
+  const restored = [];
+  let active = null;
+  for (const [i, { handle, name }] of entries.entries()) {
+    try {
+      // Files that are gone are left out. Without permission we cannot tell yet; the tab finds out when it is shown.
+      if ((await handle.queryPermission({ mode: 'read' })) === 'granted') await handle.getFile();
+    } catch (err) {
+      if (err.name === 'NotFoundError') continue;
+    }
+    const tab = newTab({ handle, name });
+    restored.push(tab);
+    if (i === saved.active) active = tab;
   }
+  if (!restored.length || tabs.length) return;
+  tabs = restored;
+  await activate(active ?? restored[0], { prompt: false });
 }
 
 // ---------- Popover (recent) ----------
@@ -789,39 +952,49 @@ function closePopover() {
 }
 
 // ---------- Live reload ----------
+function showConflictBanner() {
+  showBanner('conflict', 'Το αρχείο άλλαξε στον δίσκο από άλλη εφαρμογή, ενώ έχεις μη αποθηκευμένες αλλαγές.', [
+    ['Φόρτωση από δίσκο', () => { hideBanner(); checkForChanges(true); }],
+    ['Κράτα τις δικές μου', () => hideBanner()],
+  ], { warn: true });
+}
+
+// Only the tab on screen is watched; the others catch up when they are shown.
 let checking = false;
 async function checkForChanges(force = false) {
-  if (!state.handle || checking || state.saving || document.hidden) return;
+  const doc = state;
+  if (!doc.loaded || !doc.handle || checking || ui.saving || document.hidden) return;
   checking = true;
   try {
-    const f = await state.handle.getFile();
+    const f = await doc.handle.getFile();
+    if (doc !== state) return;
     els.live.classList.remove('missing');
     els.live.title = 'Η προβολή ενημερώνεται αυτόματα όταν αλλάζει το αρχείο στον δίσκο';
-    const changed = f.lastModified !== state.file?.lastModified || f.size !== state.file?.size;
+    const changed = f.lastModified !== doc.file?.lastModified || f.size !== doc.file?.size;
     if (!changed && !force) return;
-    state.file = f;
-    if (state.dirty && !force) {
-      state.diskChanged = true;
-      showBanner('conflict', 'Το αρχείο άλλαξε στον δίσκο από άλλη εφαρμογή, ενώ έχεις μη αποθηκευμένες αλλαγές.', [
-        ['Φόρτωση από δίσκο', () => { hideBanner(); checkForChanges(true); }],
-        ['Κράτα τις δικές μου', () => hideBanner()],
-      ], { warn: true });
+    if (doc.dirty && !force) {
+      doc.file = f;
+      doc.diskChanged = true;
+      showConflictBanner();
       return;
     }
     const { text, eol } = await readText(f);
-    state.eol = eol;
-    state.diskChanged = false;
+    if (doc !== state) return;
+    doc.file = f;
+    doc.eol = eol;
+    doc.diskChanged = false;
     hideBanner('conflict');
-    if (text !== state.text || force) {
-      state.text = state.savedText = text;
+    if (text !== doc.text || force) {
+      doc.text = doc.savedText = text;
       setEditorText(text);
       setDirty(false);
       if (force) clearImageCache();
       render();
       pulseLive();
-    }
+    } else updateMeta();
     if (force) toast('Ανανεώθηκε από τον δίσκο');
   } catch {
+    if (doc !== state) return;
     els.live.classList.add('missing');
     els.live.title = 'Το αρχείο δεν βρέθηκε στον δίσκο';
   } finally {
@@ -842,10 +1015,10 @@ async function reloadFromDisk() {
 // ---------- Editing ----------
 let tocWasOpen = null;
 function setEditing(on) {
-  if (!hasDoc() || on === state.editing) return;
+  if (on === ui.editing || (on && !hasDoc())) return;
   const body = document.body;
-  const fromRatio = scrollRatio(state.editing ? els.preview : document.scrollingElement);
-  state.editing = on;
+  const fromRatio = scrollRatio(ui.editing ? els.preview : document.scrollingElement);
+  ui.editing = on;
   body.classList.toggle('editing', on);
   els.btnEdit.setAttribute('aria-pressed', String(on));
   els.btnSave.hidden = !(on || state.dirty);
@@ -964,49 +1137,56 @@ els.editor.addEventListener('keydown', (e) => {
 });
 
 async function save({ as = false } = {}) {
-  if (!hasDoc()) return false;
-  const text = state.eol === '\r\n' ? state.text.replace(/\n/g, '\r\n') : state.text;
-  let handle = as ? null : state.handle;
+  const doc = state;
+  if (!doc.loaded) return false;
+  const text = doc.eol === '\r\n' ? doc.text.replace(/\n/g, '\r\n') : doc.text;
+  const written = doc.text;
+  let handle = as ? null : doc.handle;
   try {
     if (!handle) {
       if (!('showSaveFilePicker' in window)) return downloadText(text);
-      handle = await window.showSaveFilePicker({ id: 'md-save', suggestedName: state.name, startIn: state.handle ?? 'documents', types: MD_TYPES });
+      handle = await window.showSaveFilePicker({ id: 'md-save', suggestedName: doc.name, startIn: doc.handle ?? 'documents', types: MD_TYPES });
     }
     if (!(await ensurePermission(handle, 'readwrite'))) {
       toast('Δεν δόθηκε άδεια εγγραφής.');
       return false;
     }
-    if (handle === state.handle && state.diskChanged &&
+    if (handle === doc.handle && doc.diskChanged &&
         !confirm('Το αρχείο άλλαξε στον δίσκο από άλλη εφαρμογή. Να αντικατασταθεί με τη δική σου έκδοση;')) return false;
-    state.saving = true;
+    ui.saving = true;
     const writable = await handle.createWritable();
     await writable.write(text);
     await writable.close();
-    const isNew = handle !== state.handle;
-    state.handle = handle;
-    state.file = await handle.getFile();
-    state.name = state.file.name;
-    state.savedText = state.text;
-    state.diskChanged = false;
-    hideBanner('conflict');
-    setDirty(false);
-    els.live.hidden = false;
+    const isNew = handle !== doc.handle;
+    doc.handle = handle;
+    doc.file = await handle.getFile();
+    doc.name = doc.file.name;
+    doc.savedText = written;
+    doc.diskChanged = false;
+    doc.dirty = doc.text !== written;
     if (isNew) {
-      state.history = [];
+      doc.history = [];
       remember(handle);
-      rememberSession(handle);
-      await locateDir();
-      render();
+      doc.dir = await locateDir(handle);
+      clearImageCache(doc);
     }
-    updateHeader();
-    updateMeta();
+    saveSession();
+    if (doc === state) {
+      hideBanner('conflict');
+      setDirty(doc.dirty);
+      els.live.hidden = false;
+      updateHeader();
+      if (isNew) render();
+      else updateMeta();
+    }
+    renderTabs();
     toast('Αποθηκεύτηκε');
     return true;
   } catch (err) {
     if (err.name !== 'AbortError') toast(errorText(err));
     return false;
   } finally {
-    state.saving = false;
+    ui.saving = false;
   }
 }
 
@@ -1096,7 +1276,7 @@ function toggleToc() {
   if (narrowMQ.matches) body.classList.toggle('toc-open');
   else {
     const closed = body.classList.toggle('toc-closed');
-    if (!state.editing) lsSet('mdv-toc', closed ? 'closed' : 'open');
+    if (!ui.editing) lsSet('mdv-toc', closed ? 'closed' : 'open');
   }
   syncTocButton();
 }
@@ -1111,7 +1291,7 @@ narrowMQ.addEventListener('change', syncTocButton);
 els.btnOpen.addEventListener('click', pickFile);
 els.btnRecent.addEventListener('click', toggleRecentPopover);
 els.btnSave.addEventListener('click', () => save());
-els.btnEdit.addEventListener('click', () => setEditing(!state.editing));
+els.btnEdit.addEventListener('click', () => setEditing(!ui.editing));
 els.btnToc.addEventListener('click', toggleToc);
 els.btnBack.addEventListener('click', goBack);
 els.btnPdf.addEventListener('click', exportPdf);
@@ -1122,17 +1302,45 @@ els.btnTheme.addEventListener('click', () => {
   toast(`Θέμα: ${THEME_LABELS[theme]}`, 1200);
 });
 els.bannerClose.addEventListener('click', () => {
-  if (state.banner === 'folder') state.bannerDismissed = true;
+  if (ui.banner === 'folder') state.bannerDismissed = true;
   hideBanner();
 });
 $('#w-open').addEventListener('click', pickFile);
 $('#w-new').addEventListener('click', newDocument);
 $('#w-sample').addEventListener('click', openSample);
 els.fileInput.addEventListener('change', () => {
-  const f = els.fileInput.files[0];
+  const files = [...els.fileInput.files];
   els.fileInput.value = '';
-  if (f) openFile(f);
+  openFiles(files);
 });
+
+const tabOf = (e) => tabs.find((t) => t.id === +e.target.closest('.tab')?.dataset.id);
+els.tabList.addEventListener('click', (e) => {
+  const tab = tabOf(e);
+  if (!tab) return;
+  if (e.target.closest('.tab-close')) closeTab(tab);
+  else if (tab !== state || !tab.loaded) activate(tab);
+});
+// Middle click closes a tab.
+els.tabList.addEventListener('mousedown', (e) => { if (e.button === 1) e.preventDefault(); });
+els.tabList.addEventListener('auxclick', (e) => {
+  const tab = e.button === 1 && tabOf(e);
+  if (tab) closeTab(tab);
+});
+els.tabList.addEventListener('keydown', (e) => {
+  const tab = (e.key === 'Enter' || e.key === ' ') && tabOf(e);
+  if (!tab) return;
+  e.preventDefault();
+  activate(tab);
+});
+els.tabList.addEventListener('wheel', (e) => {
+  if (e.deltaX || els.tabList.scrollWidth <= els.tabList.clientWidth) return;
+  e.preventDefault();
+  els.tabList.scrollLeft += e.deltaY;
+}, { passive: false });
+els.tabNew.addEventListener('click', pickFile);
+els.lockedOpen.addEventListener('click', () => activate(state));
+els.lockedClose.addEventListener('click', () => closeTab(state));
 
 els.toc.addEventListener('click', (e) => {
   const a = e.target.closest('a');
@@ -1166,7 +1374,7 @@ els.content.addEventListener('click', async (e) => {
     try { scrollToId(decodeURIComponent(href.slice(1))); } catch {}
   } else if (a.dataset.local) {
     e.preventDefault();
-    openLocalLink(href);
+    openLocalLink(href, { inNewTab: e.ctrlKey || e.metaKey });
   }
 });
 
@@ -1187,12 +1395,17 @@ window.addEventListener('keydown', (e) => {
   // e.code, so shortcuts also work with the Greek keyboard layout.
   if (mod && e.code === 'KeyO') { e.preventDefault(); pickFile(); }
   else if (mod && e.code === 'KeyS') { e.preventDefault(); save({ as: e.shiftKey }); }
-  else if (mod && e.code === 'KeyE') { e.preventDefault(); setEditing(!state.editing); }
+  else if (mod && e.code === 'KeyE') { e.preventDefault(); setEditing(!ui.editing); }
   else if (mod && e.code === 'KeyB') { e.preventDefault(); toggleToc(); }
   else if (mod && !e.shiftKey && e.code === 'KeyP' && hasDoc()) { e.preventDefault(); exportPdf(); }
   else if (e.key === 'F5' || (mod && e.code === 'KeyR')) {
     if (state.handle) { e.preventDefault(); reloadFromDisk(); }
   } else if (e.altKey && e.key === 'ArrowLeft' && state.history.length) { e.preventDefault(); goBack(); }
+  else if (e.altKey && !e.ctrlKey && !e.metaKey && e.code === 'KeyW' && tabs.length) { e.preventDefault(); closeTab(state); }
+  else if (e.altKey && !e.ctrlKey && !e.metaKey && (e.key === 'PageDown' || e.key === 'PageUp')) {
+    e.preventDefault();
+    stepTab(e.key === 'PageDown' ? 1 : -1);
+  }
   else if (e.key === 'Escape') {
     closePopover();
     document.body.classList.remove('toc-open');
@@ -1204,7 +1417,7 @@ window.addEventListener('mouseup', (e) => {
 });
 
 window.addEventListener('beforeunload', (e) => {
-  if (state.dirty) {
+  if (tabs.some((t) => t.dirty)) {
     e.preventDefault();
     e.returnValue = '';
   }
@@ -1237,10 +1450,10 @@ window.addEventListener('drop', async (e) => {
   const files = [...e.dataTransfer.files];
   const handles = (await Promise.all(pending)).filter((h) => h?.kind === 'file');
   if (handles.length) await openHandles(handles);
-  else if (files.length) await openFile(files[0]);
+  else await openFiles(files);
 });
 
-// Live reload: poll the open file while the window is visible.
+// Live reload: poll the file of the active tab while the window is visible.
 setInterval(() => checkForChanges(), 1000);
 document.addEventListener('visibilitychange', () => checkForChanges());
 
@@ -1280,8 +1493,8 @@ async function boot() {
     });
   }
   await new Promise((r) => setTimeout(r, 60));
-  if (!launched && !hasDoc()) await restoreSession();
-  if (!hasDoc()) showWelcome();
+  if (!launched && !tabs.length) await restoreSession();
+  if (!tabs.length) showEmpty();
 }
 
 boot();

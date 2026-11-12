@@ -22,8 +22,8 @@
         "text/markdown": [".md", ".markdown", ".mdown", ".mkd", ".mkdn", ".mdwn"]
       },
       "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" }],
-      "launch_type": "multiple-clients"
+      "launch_type": "single-client"
     }
   ],
-  "launch_handler": { "client_mode": "auto" }
+  "launch_handler": { "client_mode": ["focus-existing", "auto"] }
 }
