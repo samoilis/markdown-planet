@@ -15,6 +15,7 @@
 </head>
 <body class="empty">
 <header class="topbar">
+ <div class="tb-row">
   <div class="tb-left">
     <button class="icon-btn doc-only" id="btn-toc" title="Περιεχόμενα (Ctrl+B)" aria-label="Περιεχόμενα"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h11M4 18h14"/></svg></button>
     <button class="icon-btn" id="btn-back" title="Πίσω (Alt+←)" aria-label="Πίσω" hidden><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
@@ -33,14 +34,15 @@
     <button class="icon-btn" id="btn-theme" title="Θέμα" aria-label="Θέμα"></button>
     <button class="btn doc-only" id="btn-pdf" title="Εξαγωγή σε PDF ή εκτύπωση (Ctrl+P). Στο παράθυρο που ανοίγει, επίλεξε «Αποθήκευση ως PDF»."><svg viewBox="0 0 24 24"><path d="M14 3H7a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7z"/><path d="M14 3v4h4M12 10.5v6.5M9.5 14.5 12 17l2.5-2.5"/></svg><span class="label">PDF</span></button>
   </div>
+ </div>
+ <nav id="tabs" class="tabs" aria-label="Ανοιχτά αρχεία" hidden>
+  <div id="tab-list" class="tab-list" role="tablist"></div>
+  <button class="icon-btn small" id="tab-new" title="Άνοιγμα αρχείου σε νέα καρτέλα (Ctrl+O)" aria-label="Άνοιγμα αρχείου σε νέα καρτέλα"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+ </nav>
 </header>
 
 <div class="layout">
   <aside id="sidebar" class="sidebar">
-    <section id="files-section" hidden>
-      <h2>Αρχεία</h2>
-      <ul id="files" class="file-list"></ul>
-    </section>
     <section>
       <h2>Περιεχόμενα</h2>
       <nav id="toc" class="toc"></nav>
@@ -84,8 +86,18 @@
         <span><kbd>Ctrl</kbd> <kbd>S</kbd> αποθήκευση</span>
         <span><kbd>Ctrl</kbd> <kbd>B</kbd> περιεχόμενα</span>
         <span><kbd>Ctrl</kbd> <kbd>P</kbd> PDF</span>
+        <span><kbd>Alt</kbd> <kbd>W</kbd> κλείσιμο καρτέλας</span>
         <span><kbd>F5</kbd> ανανέωση</span>
       </p>
+    </section>
+
+    <section id="locked" class="welcome locked" hidden>
+      <h1 id="locked-name"></h1>
+      <p class="lead">Το αρχείο ήταν ανοιχτό την προηγούμενη φορά. Ο browser χρειάζεται ξανά την άδειά σου για να το διαβάσει.</p>
+      <div class="actions">
+        <button class="btn primary" id="locked-open">Να επιτρέπεται</button>
+        <button class="btn" id="locked-close">Κλείσιμο καρτέλας</button>
+      </div>
     </section>
 
     <div id="doc" class="doc" hidden>
@@ -99,9 +111,9 @@
   </main>
 </div>
 
-<div id="drop" class="drop" hidden><div>Άφησε το αρχείο για προβολή</div></div>
+<div id="drop" class="drop" hidden><div>Άφησε τα αρχεία για προβολή</div></div>
 <div id="recent-pop" class="popover" role="menu" hidden></div>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
-<input type="file" id="file-input" accept=".md,.markdown,.mdown,.mkd,.mkdn,.mdwn,.txt,text/markdown" hidden>
+<input type="file" id="file-input" accept=".md,.markdown,.mdown,.mkd,.mkdn,.mdwn,.txt,text/markdown" multiple hidden>
 </body>
 </html>
