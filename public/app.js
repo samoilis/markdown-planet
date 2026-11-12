@@ -15,6 +15,7 @@ const els = {
   banner: $('#banner'), bannerText: $('#banner-text'), bannerActions: $('#banner-actions'), bannerClose: $('#banner-close'),
   welcome: $('#welcome'), wRecent: $('#w-recent'), wInstall: $('#w-install'),
   doc: $('#doc'), editor: $('#editor'), preview: $('#preview'), content: $('#content'),
+  column: $('#column'), sideResizer: $('#sidebar-resizer'), colResizer: $('#column-resizer'),
   drop: $('#drop'), popover: $('#recent-pop'), toast: $('#toast'), fileInput: $('#file-input'),
   themeColor: $('#theme-color'),
 };
@@ -49,6 +50,8 @@ const MISSING_IMG = 'data:image/svg+xml,' + encodeURIComponent(
   '<g fill="none" stroke="#8b949e" stroke-width="2" stroke-linejoin="round"><rect x="62" y="30" width="36" height="28" rx="3"/>' +
   '<path d="M64 54l10-10 8 8 6-5 8 7"/></g><circle cx="88" cy="38" r="3" fill="#8b949e"/></svg>');
 
+const newHist = () => ({ undo: [], redo: [], at: 0, kind: '' });
+
 // Every open document lives in a tab. `state` is always the tab on screen
 // (or NO_TAB when nothing is open), so the rest of the code reads and writes the active document.
 let tabSeq = 0;
@@ -68,6 +71,7 @@ const newTab = (init = {}) => ({
   bannerDismissed: false,
   scroll: null,      // scroll positions to return to when the tab is shown again
   images: new Map(), // blob URLs of local images
+  hist: newHist(),   // the editor's undo and redo steps
   ...init,
 });
 const NO_TAB = Object.freeze(newTab());
@@ -602,7 +606,7 @@ async function readInto(tab, handle, file) {
   const dir = await locateDir(handle);
   Object.assign(tab, {
     handle, file, name: file.name, text, savedText: text, eol, dir,
-    dirty: false, diskChanged: false, bannerDismissed: false, scroll: null, loaded: true,
+    dirty: false, diskChanged: false, bannerDismissed: false, scroll: null, loaded: true, hist: newHist(),
   });
 }
 
@@ -623,7 +627,9 @@ async function loadTab(tab, prompt) {
 
 function stashView() {
   clearTimeout(previewTimer);
-  if (state.loaded && !els.doc.hidden) state.scroll = { y: scrollY, editor: els.editor.scrollTop, preview: els.preview.scrollTop };
+  if (!state.loaded || els.doc.hidden) return;
+  const { selectionStart, selectionEnd, scrollTop } = els.editor;
+  state.scroll = { y: scrollY, editor: scrollTop, preview: els.preview.scrollTop, sel: [selectionStart, selectionEnd] };
 }
 
 // Shows the active tab's document.
@@ -640,8 +646,11 @@ function present() {
   updateHeader();
   renderTabs();
   render();
-  const { y = 0, editor = 0, preview = 0 } = state.scroll ?? {};
+  const { y = 0, editor = 0, preview = 0, sel = [0, 0] } = state.scroll ?? {};
   window.scrollTo(0, y);
+  els.editor.setSelectionRange(...sel);
+  snap = editorState();
+  state.hist.at = 0;
   els.editor.scrollTop = editor;
   els.preview.scrollTop = preview;
   if (state.diskChanged && state.dirty) showConflictBanner();
@@ -985,6 +994,7 @@ async function checkForChanges(force = false) {
     doc.diskChanged = false;
     hideBanner('conflict');
     if (text !== doc.text || force) {
+      if (text !== doc.text) pushUndo(doc, editorState()); // so a reload from disk can be undone
       doc.text = doc.savedText = text;
       setEditorText(text);
       setDirty(false);
@@ -1043,19 +1053,94 @@ const setScrollRatio = (el, r) => { el.scrollTop = r * (el.scrollHeight - el.cli
 
 function setEditorText(text) {
   const ed = els.editor;
-  if (ed.value === text) return;
-  const { selectionStart: s, selectionEnd: e, scrollTop } = ed;
-  ed.value = text;
-  ed.setSelectionRange(Math.min(s, text.length), Math.min(e, text.length));
-  ed.scrollTop = scrollTop;
+  if (ed.value !== text) {
+    const { selectionStart: s, selectionEnd: e, scrollTop } = ed;
+    ed.value = text;
+    ed.setSelectionRange(Math.min(s, text.length), Math.min(e, text.length));
+    ed.scrollTop = scrollTop;
+  }
+  snap = editorState();
 }
 
 let previewTimer;
-els.editor.addEventListener('input', () => {
+function editorChanged() {
   state.text = els.editor.value;
+  snap = editorState();
   setDirty(state.text !== state.savedText);
   clearTimeout(previewTimer);
   previewTimer = setTimeout(render, Math.min(400, 60 + state.text.length / 800));
+}
+
+// Undo history. The browser keeps one undo stack for the whole page, so each tab keeps
+// its own: snapshots of the text and selection, one per burst of typing.
+const TYPING = new Set(['insertText', 'insertCompositionText', 'deleteContentBackward', 'deleteContentForward']);
+const editorState = () => ({ text: els.editor.value, s: els.editor.selectionStart, e: els.editor.selectionEnd });
+let snap = { text: '', s: 0, e: 0 }; // the editor as it was before the next change
+
+function pushUndo(doc, entry) {
+  const { undo } = doc.hist;
+  undo.push(entry);
+  while (undo.length > (entry.text.length > 200_000 ? 40 : 300)) undo.shift();
+  doc.hist.redo = [];
+}
+
+function stepHistory(redo) {
+  const h = state.hist;
+  const [from, to] = redo ? [h.redo, h.undo] : [h.undo, h.redo];
+  if (!from.length) return;
+  const entry = from.pop();
+  to.push(editorState());
+  h.at = 0;
+  const ed = els.editor;
+  ed.value = entry.text;
+  ed.setSelectionRange(entry.s, entry.e);
+  revealCaret();
+  editorChanged();
+}
+
+// Scrolls the editor to its caret, which is measured with a hidden copy of the text before it.
+function revealCaret() {
+  const ed = els.editor;
+  const cs = getComputedStyle(ed);
+  const copy = document.createElement('div');
+  copy.style.cssText = `position:absolute;top:0;left:0;visibility:hidden;box-sizing:border-box;width:${ed.clientWidth}px;` +
+    `padding:0 ${cs.paddingRight} 0 ${cs.paddingLeft};font:${cs.font};font-variant-ligatures:none;tab-size:${cs.tabSize};` +
+    'white-space:pre-wrap;overflow-wrap:break-word';
+  copy.textContent = `${ed.value.slice(0, ed.selectionStart)}\u200b`;
+  document.body.append(copy);
+  const bottom = copy.offsetHeight + parseFloat(cs.paddingTop);
+  copy.remove();
+  const line = parseFloat(cs.lineHeight) || 24;
+  if (bottom - line < ed.scrollTop || bottom + line > ed.scrollTop + ed.clientHeight) ed.scrollTop = Math.max(0, bottom - ed.clientHeight / 2);
+}
+
+els.editor.addEventListener('beforeinput', (e) => {
+  if (e.inputType !== 'historyUndo' && e.inputType !== 'historyRedo') {
+    // The caret may have moved since the last selectionchange event.
+    if (els.editor.value === snap.text) snap = editorState();
+    return;
+  }
+  e.preventDefault();
+  stepHistory(e.inputType === 'historyRedo');
+});
+els.editor.addEventListener('input', (e) => {
+  const h = state.hist;
+  const kind = e.inputType ?? '';
+  const now = Date.now();
+  // Typing that continues within a moment extends the current step; anything else starts a new one.
+  if (TYPING.has(kind) && kind === h.kind && now - h.at < 800 && h.undo.length) h.redo = [];
+  else pushUndo(state, snap);
+  h.kind = kind;
+  h.at = now;
+  editorChanged();
+});
+document.addEventListener('selectionchange', () => {
+  const ed = els.editor;
+  if (document.activeElement !== ed || ed.value !== snap.text) return;
+  if (ed.selectionStart === snap.s && ed.selectionEnd === snap.e) return;
+  snap.s = ed.selectionStart;
+  snap.e = ed.selectionEnd;
+  state.hist.at = 0; // moving the caret ends the current step
 });
 els.editor.addEventListener('scroll', () => setScrollRatio(els.preview, scrollRatio(els.editor)), { passive: true });
 
@@ -1063,11 +1148,13 @@ els.editor.addEventListener('scroll', () => setScrollRatio(els.preview, scrollRa
 function insert(text, from, to) {
   const ed = els.editor;
   if (from !== undefined) ed.setSelectionRange(from, to);
+  state.hist.at = 0;
   const ok = text ? document.execCommand('insertText', false, text) : document.execCommand('delete');
   if (!ok) {
     ed.setRangeText(text, ed.selectionStart, ed.selectionEnd, 'end');
     ed.dispatchEvent(new Event('input'));
   }
+  state.hist.at = 0;
 }
 
 const LIST_ITEM = /^(\s*)([-*+]|(\d+)([.)]))(\s+)(\[[ xX]\]\s+)?/;
@@ -1124,7 +1211,10 @@ function wrapSelection(mark) {
 
 els.editor.addEventListener('keydown', (e) => {
   const mod = (e.ctrlKey || e.metaKey) && !e.altKey;
-  if (e.key === 'Tab' && !mod && !e.altKey) {
+  if (mod && (e.code === 'KeyZ' || e.code === 'KeyY')) {
+    e.preventDefault();
+    stepHistory(e.code === 'KeyY' || e.shiftKey);
+  } else if (e.key === 'Tab' && !mod && !e.altKey) {
     e.preventDefault();
     indentLines(e.shiftKey);
   } else if (e.key === 'Enter' && !mod && !e.shiftKey && !e.altKey && !e.isComposing) {
@@ -1286,6 +1376,54 @@ function syncTocButton() {
   els.btnToc.setAttribute('aria-pressed', String(visible));
 }
 narrowMQ.addEventListener('change', syncTocButton);
+
+// ---------- Resizing: sidebar width and text width ----------
+const SIDEBAR_W = [180, 600];
+const CONTENT_W = [420, 4000];
+function setWidth(prop, key, width, [min, max]) {
+  if (width == null) document.documentElement.style.removeProperty(prop);
+  else document.documentElement.style.setProperty(prop, `${Math.round(Math.min(max, Math.max(min, width)))}px`);
+  lsSet(key, width == null ? '' : String(Math.round(width)));
+  scheduleSpy();
+}
+const setSidebarWidth = (w) => setWidth('--sidebar', 'mdv-sidebar-w', w, [SIDEBAR_W[0], Math.min(SIDEBAR_W[1], innerWidth * 0.6)]);
+// The text is centred, so its edge moves half as far as its width changes. It cannot grow past the space there is.
+const setContentWidth = (w) => setWidth('--content-w', 'mdv-content-w', w,
+  [CONTENT_W[0], Math.max(CONTENT_W[0], els.preview.clientWidth)]);
+
+function makeResizer(handle, { width, set, factor }) {
+  handle.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    const x0 = e.clientX;
+    const w0 = width();
+    const move = (ev) => set(w0 + (ev.clientX - x0) * factor);
+    handle.setPointerCapture(e.pointerId);
+    handle.classList.add('dragging');
+    document.body.classList.add('resizing');
+    handle.addEventListener('pointermove', move);
+    handle.addEventListener('lostpointercapture', () => {
+      handle.removeEventListener('pointermove', move);
+      handle.classList.remove('dragging');
+      document.body.classList.remove('resizing');
+    }, { once: true });
+  });
+  handle.addEventListener('dblclick', () => set(null));
+  handle.addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    e.preventDefault();
+    set(width() + (e.key === 'ArrowRight' ? 16 : -16) * factor);
+  });
+}
+makeResizer(els.sideResizer, { width: () => els.sidebar.getBoundingClientRect().width, set: setSidebarWidth, factor: 1 });
+makeResizer(els.colResizer, { width: () => els.column.getBoundingClientRect().width, set: setContentWidth, factor: 2 });
+
+function applySavedWidths() {
+  const side = +lsGet('mdv-sidebar-w');
+  const content = +lsGet('mdv-content-w');
+  if (side > 0) document.documentElement.style.setProperty('--sidebar', `${Math.min(SIDEBAR_W[1], Math.max(SIDEBAR_W[0], side))}px`);
+  if (content > 0) document.documentElement.style.setProperty('--content-w', `${Math.max(CONTENT_W[0], content)}px`);
+}
 
 // ---------- Events ----------
 els.btnOpen.addEventListener('click', pickFile);
@@ -1479,6 +1617,7 @@ window.addEventListener('appinstalled', () => {
 // ---------- Boot ----------
 async function boot() {
   applyTheme();
+  applySavedWidths();
   if (lsGet('mdv-toc') === 'closed') document.body.classList.add('toc-closed');
   syncTocButton();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
