@@ -820,8 +820,13 @@ async function pickFile() {
 
 async function newDocument() {
   closePopover();
-  await activate(addTab({ loaded: true, name: 'Νέο έγγραφο.md' }));
+  // Untitled documents get distinct names, so their tabs can be told apart.
+  const taken = new Set(tabs.map((t) => t.name));
+  let name = 'Νέο έγγραφο.md';
+  for (let i = 2; taken.has(name); i++) name = `Νέο έγγραφο ${i}.md`;
+  await activate(addTab({ loaded: true, name }));
   setEditing(true);
+  els.editor.focus();
 }
 
 async function openSample() {
@@ -928,9 +933,35 @@ async function restoreSession() {
   await activate(active ?? restored[0], { prompt: false });
 }
 
-// ---------- Popover (recent) ----------
+// ---------- Popover (recent files, new tab menu) ----------
+let popoverAnchor = null;
+function menuItem([label, icon, fn]) {
+  const b = document.createElement('button');
+  b.className = 'recent-item';
+  b.innerHTML = `<span class="name with-icon">${icon}<span></span></span>`;
+  b.querySelector('.name span').textContent = label;
+  b.addEventListener('click', fn);
+  return b;
+}
+const MENU_NEW = ['Νέο αρχείο', ICONS.plus, () => newDocument()];
+const MENU_OPEN = ['Άνοιγμα αρχείου…', ICONS.file, () => { closePopover(); pickFile(); }];
+
+// Shows the popover under a button, aligned to whichever side of the window the button is on.
+function openPopover(anchor, nodes, width) {
+  els.popover.replaceChildren(...nodes);
+  const r = anchor.getBoundingClientRect();
+  const w = Math.min(width, innerWidth - 16);
+  const onRight = r.left + r.width / 2 > innerWidth / 2;
+  els.popover.style.top = `${r.bottom + 6}px`;
+  els.popover.style.width = `${w}px`;
+  els.popover.style.right = onRight ? `${Math.max(8, innerWidth - r.right)}px` : 'auto';
+  els.popover.style.left = onRight ? 'auto' : `${Math.max(8, Math.min(r.left, innerWidth - w - 8))}px`;
+  els.popover.hidden = false;
+  popoverAnchor = anchor;
+}
+
 async function toggleRecentPopover() {
-  if (!els.popover.hidden) return closePopover();
+  if (popoverAnchor === els.btnRecent) return closePopover();
   const recent = await getRecent();
   const ul = document.createElement('ul');
   for (const r of recent) {
@@ -938,26 +969,20 @@ async function toggleRecentPopover() {
     li.append(recentButton(r));
     ul.append(li);
   }
-  const extra = [['Άνοιγμα αρχείου…', ICONS.file, () => { closePopover(); pickFile(); }], ['Νέο αρχείο', ICONS.plus, newDocument]];
-  els.popover.replaceChildren();
-  if (recent.length) els.popover.append(ul, document.createElement('hr'));
-  else els.popover.append(Object.assign(document.createElement('div'), { className: 'empty-note', textContent: 'Δεν υπάρχουν πρόσφατα αρχεία.' }));
-  for (const [label, icon, fn] of extra) {
-    const b = document.createElement('button');
-    b.className = 'recent-item';
-    b.innerHTML = `<span class="name with-icon">${icon}<span></span></span>`;
-    b.querySelector('.name span').textContent = label;
-    b.addEventListener('click', fn);
-    els.popover.append(b);
-  }
-  const r = els.btnRecent.getBoundingClientRect();
-  els.popover.style.top = `${r.bottom + 6}px`;
-  els.popover.style.right = `${Math.max(8, innerWidth - r.right)}px`;
-  els.popover.style.width = `${Math.min(340, innerWidth - 16)}px`;
-  els.popover.hidden = false;
+  const head = recent.length ? [ul, document.createElement('hr')]
+    : [Object.assign(document.createElement('div'), { className: 'empty-note', textContent: 'Δεν υπάρχουν πρόσφατα αρχεία.' })];
+  openPopover(els.btnRecent, [...head, menuItem(MENU_OPEN), menuItem(MENU_NEW)], 340);
 }
+
+function toggleNewTabMenu() {
+  if (popoverAnchor === els.tabNew) return closePopover();
+  openPopover(els.tabNew, [menuItem(MENU_NEW), menuItem(MENU_OPEN)], 230);
+  els.popover.querySelector('button').focus();
+}
+
 function closePopover() {
   els.popover.hidden = true;
+  popoverAnchor = null;
 }
 
 // ---------- Live reload ----------
@@ -1476,7 +1501,7 @@ els.tabList.addEventListener('wheel', (e) => {
   e.preventDefault();
   els.tabList.scrollLeft += e.deltaY;
 }, { passive: false });
-els.tabNew.addEventListener('click', pickFile);
+els.tabNew.addEventListener('click', toggleNewTabMenu);
 els.lockedOpen.addEventListener('click', () => activate(state));
 els.lockedClose.addEventListener('click', () => closeTab(state));
 
@@ -1520,7 +1545,7 @@ window.addEventListener('scroll', scheduleSpy, { passive: true });
 els.preview.addEventListener('scroll', scheduleSpy, { passive: true });
 
 document.addEventListener('pointerdown', (e) => {
-  if (!els.popover.hidden && !els.popover.contains(e.target) && !els.btnRecent.contains(e.target)) closePopover();
+  if (!els.popover.hidden && !els.popover.contains(e.target) && !popoverAnchor?.contains(e.target)) closePopover();
   if (narrowMQ.matches && document.body.classList.contains('toc-open') &&
       !els.sidebar.contains(e.target) && !els.btnToc.contains(e.target)) {
     document.body.classList.remove('toc-open');
@@ -1539,6 +1564,7 @@ window.addEventListener('keydown', (e) => {
   else if (e.key === 'F5' || (mod && e.code === 'KeyR')) {
     if (state.handle) { e.preventDefault(); reloadFromDisk(); }
   } else if (e.altKey && e.key === 'ArrowLeft' && state.history.length) { e.preventDefault(); goBack(); }
+  else if (e.altKey && !e.ctrlKey && !e.metaKey && e.code === 'KeyN') { e.preventDefault(); newDocument(); }
   else if (e.altKey && !e.ctrlKey && !e.metaKey && e.code === 'KeyW' && tabs.length) { e.preventDefault(); closeTab(state); }
   else if (e.altKey && !e.ctrlKey && !e.metaKey && (e.key === 'PageDown' || e.key === 'PageUp')) {
     e.preventDefault();

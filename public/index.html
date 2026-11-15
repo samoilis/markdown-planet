@@ -37,7 +37,7 @@
  </div>
  <nav id="tabs" class="tabs" aria-label="Ανοιχτά αρχεία" hidden>
   <div id="tab-list" class="tab-list" role="tablist"></div>
-  <button class="icon-btn small" id="tab-new" title="Άνοιγμα αρχείου σε νέα καρτέλα (Ctrl+O)" aria-label="Άνοιγμα αρχείου σε νέα καρτέλα"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button class="icon-btn small" id="tab-new" title="Νέα καρτέλα: νέο αρχείο (Alt+N) ή άνοιγμα αρχείου (Ctrl+O)" aria-label="Νέα καρτέλα" aria-haspopup="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
  </nav>
 </header>
 
@@ -64,7 +64,7 @@
       <p class="lead">Άνοιξε ένα αρχείο <code>.md</code> ή σύρε το οπουδήποτε σε αυτό το παράθυρο.</p>
       <div class="actions">
         <button class="btn primary" id="w-open">Άνοιγμα αρχείου</button>
-        <button class="btn" id="w-new">Νέο αρχείο</button>
+        <button class="btn" id="w-new" title="Νέο αρχείο (Alt+N)">Νέο αρχείο</button>
         <button class="btn" id="w-sample">Δείγμα</button>
         <button class="btn" id="w-install" hidden>Εγκατάσταση εφαρμογής</button>
       </div>
@@ -83,6 +83,7 @@
       </details>
       <p class="hints">
         <span><kbd>Ctrl</kbd> <kbd>O</kbd> άνοιγμα</span>
+        <span><kbd>Alt</kbd> <kbd>N</kbd> νέο αρχείο</span>
         <span><kbd>Ctrl</kbd> <kbd>E</kbd> επεξεργασία</span>
         <span><kbd>Ctrl</kbd> <kbd>S</kbd> αποθήκευση</span>
         <span><kbd>Ctrl</kbd> <kbd>B</kbd> περιεχόμενα</span>
