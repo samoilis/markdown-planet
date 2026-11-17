@@ -1,5 +1,5 @@
 {
-  "name": "markdown-viewer",
+  "name": "markdown-planet",
   "version": "1.0.0",
   "private": true,
   "description": "Installable PWA for viewing and editing local Markdown files.",

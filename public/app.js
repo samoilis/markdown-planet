@@ -1,4 +1,4 @@
-// Markdown Viewer: an installable PWA that registers itself as a handler for .md files,
+// Markdown Planet: an installable PWA that registers itself as a handler for .md files,
 // renders them, follows changes on disk and can edit and save them in place.
 import { marked } from './vendor/marked.esm.js';
 import DOMPurify from './vendor/purify.esm.js';
@@ -680,7 +680,7 @@ function showEmpty() {
   document.body.classList.add('empty');
   els.doc.hidden = true;
   els.locked.hidden = true;
-  els.docName.textContent = document.title = 'Markdown Viewer';
+  els.docName.textContent = document.title = 'Markdown Planet';
   els.docPath.textContent = '';
   els.docDirty.hidden = true;
   els.btnBack.hidden = true;

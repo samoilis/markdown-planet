@@ -5,7 +5,7 @@ tags: [markdown, demo]
 
 # Δείγμα Markdown
 
-Αυτό το έγγραφο δείχνει τι υποστηρίζει ο **Markdown Viewer**: *πλάγια*, **έντονα**, ~~διαγραμμένα~~, `inline code`, [εξωτερικοί σύνδεσμοι](https://commonmark.org) και <kbd>Ctrl</kbd> + <kbd>E</kbd> για επεξεργασία.
+Αυτό το έγγραφο δείχνει τι υποστηρίζει ο **Markdown Planet**: *πλάγια*, **έντονα**, ~~διαγραμμένα~~, `inline code`, [εξωτερικοί σύνδεσμοι](https://commonmark.org) και <kbd>Ctrl</kbd> + <kbd>E</kbd> για επεξεργασία.
 
 > [!NOTE]
 > Τα αρχεία που ανοίγεις από τον δίσκο ενημερώνονται αυτόματα όταν αλλάζουν σε άλλη εφαρμογή.
@@ -82,7 +82,7 @@ def fib(n: int) -> list[int]:
 
 ```mermaid
 flowchart LR
-  A[Αρχείο .md] -->|διπλό κλικ| B(Markdown Viewer)
+  A[Αρχείο .md] -->|διπλό κλικ| B(Markdown Planet)
   B --> C{Επεξεργασία;}
   C -->|Ναι| D[Editor + προεπισκόπηση]
   C -->|Όχι| E[Προβολή]
