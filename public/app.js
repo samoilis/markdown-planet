@@ -22,6 +22,9 @@ const els = {
 
 const MD_EXT = /\.(md|markdown|mdown|mkd|mkdn|mdwn|txt)$/i;
 const MD_TYPES = [{ description: 'Markdown', accept: { 'text/markdown': ['.md', '.markdown', '.mdown', '.mkd', '.mkdn', '.mdwn'], 'text/plain': ['.txt'] } }];
+// The open dialog also offers PDFs, which are converted to Markdown.
+const OPEN_TYPES = [{ description: 'Markdown και PDF', accept: { ...MD_TYPES[0].accept, 'application/pdf': ['.pdf'] } }];
+const isPdf = (f) => /\.pdf$/i.test(f.name) || f.type === 'application/pdf';
 const isRelative = (url) => !!url && !/^([a-z][a-z0-9+.-]*:|\/\/|#)/i.test(url.trim());
 const esc = (s) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const hasDoc = () => state.loaded;
@@ -59,6 +62,7 @@ const newTab = (init = {}) => ({
   id: ++tabSeq,
   loaded: false,     // false until the file has been read: restored tabs are read when first shown
   handle: null,      // FileSystemFileHandle of the document, when we have one
+  source: null,      // handle of the PDF the document was converted from: saving starts in its folder
   file: null,        // last File read from (or written to) disk
   name: '',
   text: '',          // current text (editor contents)
@@ -756,10 +760,40 @@ function renderTabs() {
   els.tabList.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
 
+// A PDF opens as a new, unsaved Markdown document; the PDF itself is never written to.
+async function importPdf(file, source = null) {
+  toast(`Μετατροπή του «${file.name}» σε Markdown…`, 600_000);
+  try {
+    const { pdfToMarkdown } = await import('./pdf-import.js');
+    const { markdown, pages, emptyPages } = await pdfToMarkdown(await file.arrayBuffer());
+    if (!markdown.trim()) {
+      toast(`Το «${file.name}» δεν περιέχει κείμενο. Αν είναι σκαναρισμένο, χρειάζεται OCR, που δεν υποστηρίζεται.`, 7000);
+      return null;
+    }
+    const taken = new Set(tabs.map((t) => t.name));
+    const base = file.name.replace(/\.pdf$/i, '');
+    let name = `${base}.md`;
+    for (let i = 2; taken.has(name); i++) name = `${base} ${i}.md`;
+    const count = pages === 1 ? 'Μετατράπηκε 1 σελίδα' : `Μετατράπηκαν ${pages} σελίδες`;
+    toast(emptyPages ? `${count}· ${emptyPages} χωρίς κείμενο (εικόνες ή σκαναρισμένες).` : `${count}. Αποθήκευσε για να κρατήσεις το .md.`, 5000);
+    return addTab({ loaded: true, name, text: markdown, dirty: true, source });
+  } catch (err) {
+    const text = err?.name === 'PasswordException' ? 'είναι κλειδωμένο με κωδικό' : err?.name === 'InvalidPDFException' ? 'δεν είναι έγκυρο PDF' : errorText(err);
+    toast(`Το «${file.name}» δεν μετατράπηκε: ${text}.`, 7000);
+    return null;
+  }
+}
+
 // Opens each file in its own tab; a file that is already open just gets its tab shown.
 async function openHandles(handles) {
   let first = null;
   for (const handle of handles) {
+    if (isPdf(handle)) {
+      let converted = null;
+      try { converted = await importPdf(await handle.getFile(), handle); } catch (err) { toast(errorText(err)); }
+      first ??= converted;
+      continue;
+    }
     let tab = null;
     for (const t of tabs) {
       if (t.handle && (await sameEntry(t.handle, handle))) { tab = t; break; }
@@ -776,12 +810,20 @@ async function openHandles(handles) {
 async function openFiles(files) {
   let first = null;
   for (const file of files) {
+    if (isPdf(file)) {
+      const converted = await importPdf(file);
+      first ??= converted;
+      continue;
+    }
     const tab = newTab();
     try { await readInto(tab, null, file); } catch (err) { toast(errorText(err)); continue; }
     tabs.push(tab);
     first ??= tab;
   }
-  if (first) await activate(first);
+  if (first) {
+    renderTabs();
+    await activate(first);
+  }
 }
 
 // Replaces the document of the active tab: 'push' after following a link, 'pop' when going back.
@@ -811,7 +853,7 @@ async function navigate(handle, history) {
 async function pickFile() {
   if (!('showOpenFilePicker' in window)) return els.fileInput.click();
   try {
-    const handles = await window.showOpenFilePicker({ id: 'md-open', multiple: true, types: MD_TYPES, startIn: state.handle ?? 'documents' });
+    const handles = await window.showOpenFilePicker({ id: 'md-open', multiple: true, types: OPEN_TYPES, startIn: state.handle ?? 'documents' });
     await openHandles(handles);
   } catch (err) {
     if (err.name !== 'AbortError') toast(errorText(err));
@@ -1260,7 +1302,7 @@ async function save({ as = false } = {}) {
   try {
     if (!handle) {
       if (!('showSaveFilePicker' in window)) return downloadText(text);
-      handle = await window.showSaveFilePicker({ id: 'md-save', suggestedName: doc.name, startIn: doc.handle ?? 'documents', types: MD_TYPES });
+      handle = await window.showSaveFilePicker({ id: 'md-save', suggestedName: doc.name, startIn: doc.handle ?? doc.source ?? 'documents', types: MD_TYPES });
     }
     if (!(await ensurePermission(handle, 'readwrite'))) {
       toast('Δεν δόθηκε άδεια εγγραφής.');
