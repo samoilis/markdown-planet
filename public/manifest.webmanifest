@@ -19,7 +19,8 @@
     {
       "action": "./",
       "accept": {
-        "text/markdown": [".md", ".markdown", ".mdown", ".mkd", ".mkdn", ".mdwn"]
+        "text/markdown": [".md", ".markdown", ".mdown", ".mkd", ".mkdn", ".mdwn"],
+        "application/pdf": [".pdf"]
       },
       "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" }],
       "launch_type": "single-client"
