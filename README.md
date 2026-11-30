@@ -22,6 +22,12 @@ A Progressive Web App (PWA) for viewing and editing local Markdown files. It ins
 - Table of contents, recent files, light and dark themes.
 - Works offline. All libraries are local (`public/vendor`) and the app makes no external requests.
 
+<p align="center">
+  <img src="docs/resize-text-width.gif" width="100%" alt="Dragging the line to the right of the text makes the text column narrower and then wider, and the text reflows as it moves">
+  <br>
+  <em>Drag the line beside the text to change its width. The text stays centered, and a double-click restores the default.</em>
+</p>
+
 ## Shortcuts
 
 | Keys | Action |
