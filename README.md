@@ -1,6 +1,13 @@
 # Markdown Planet
 
-A Progressive Web App (PWA) for viewing and editing local Markdown files, at https://markdown-planet.com. It installs from Edge or Chrome and registers with Windows as an app for `.md` files, so it can become their default.
+A Progressive Web App (PWA) for viewing and editing local Markdown files. It installs from Edge or Chrome and registers with Windows as an app for `.md` files, so it can become their default.
+
+**Try it at [markdown-planet.com](https://markdown-planet.com).** It runs in the browser with nothing to sign up for, and your files never leave your computer.
+
+<p align="center">
+  <img src="docs/screenshot-light.png" width="49%" alt="Reading a document in the light theme, with the table of contents, alerts and a Mermaid diagram">
+  <img src="docs/screenshot-dark.png" width="49%" alt="Editing in the dark theme, with the Markdown source next to the live preview">
+</p>
 
 ## Features
 
@@ -48,6 +55,10 @@ The service worker (`public/sw.js`) fetches files from the network first and use
 
 1. Open https://markdown-planet.com in Edge or Chrome and install the app.
 2. Right-click a `.md` file → **Open with** → **Choose another app** → **Markdown Planet** → **Always**.
+
+## Feedback
+
+This is a personal project, maintained in my spare time. Issues and ideas are welcome, but there are no promises.
 
 ## License
 
