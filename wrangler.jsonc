@@ -1,9 +1,15 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
-  "name": "markdown-viewer",
-  // Personal account, so a deploy with the work login fails instead of landing there.
-  "account_id": "1b46ce862d7dee77cde128137920812b",
+  "name": "markdown-planet",
+  // Aroundweb LLC, the account that holds the markdown-planet.com zone.
+  "account_id": "77e6bc815104b64d2713f3afddedace2",
   "compatibility_date": "2026-10-01",
+  // The app lives at the root of its own domain and nowhere else. The browser ties an installed
+  // app, its file permissions and its saved tabs to the address, so a second address would be a
+  // second, separate app: hence no workers.dev or preview URLs.
+  "routes": [{ "pattern": "markdown-planet.com", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": false,
   // Static assets only: there is no Worker script, Cloudflare serves ./public as-is.
   "assets": {
     "directory": "./public"

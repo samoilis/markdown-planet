@@ -1,6 +1,6 @@
 # Markdown Planet
 
-A Progressive Web App (PWA) for viewing and editing local Markdown files. It installs from Edge or Chrome and registers with Windows as an app for `.md` files, so it can become their default.
+A Progressive Web App (PWA) for viewing and editing local Markdown files, at https://markdown-planet.com. It installs from Edge or Chrome and registers with Windows as an app for `.md` files, so it can become their default.
 
 ## Features
 
@@ -33,20 +33,20 @@ A Progressive Web App (PWA) for viewing and editing local Markdown files. It ins
 
 ## Development
 
-The app is static files in `public/`, with no build step. Cloudflare Workers serves them as static assets at https://markdown-viewer.samoilis.workers.dev.
+The app is static files in `public/`, with no build step. Cloudflare Workers serves them as static assets at the root of https://markdown-planet.com, and only there: there is no workers.dev address, since every address would be a separate app to the browser, with its own installation, file permissions and saved tabs.
 
 ```bash
 npm install
 npm run dev      # http://localhost:8787
 ```
 
-Every push to `main` deploys automatically through Cloudflare Workers Builds (`npx wrangler deploy`). The build history is in the dashboard: Worker → **Deployments** → **View build history**. To deploy manually, run `npm run deploy` while signed in to the account set by `account_id` in `wrangler.jsonc`.
+Every push to `main` deploys automatically through Cloudflare Workers Builds (`npx wrangler deploy`). The build history is in the dashboard: Worker → **Deployments** → **View build history**. To deploy manually, run `npm run deploy` while signed in to the account set by `account_id` in `wrangler.jsonc` (Aroundweb LLC, which also holds the `markdown-planet.com` zone).
 
 The service worker (`public/sw.js`) fetches files from the network first and uses the cache only when offline or when the network takes longer than 3 seconds. This way installed apps pick up each deploy the next time they open, without mixing file versions. If the `SHELL` list changes, change `CACHE` too, so the cache is refilled.
 
 ## Setting it as the default on Windows
 
-1. Open the site in Edge or Chrome and install the app.
+1. Open https://markdown-planet.com in Edge or Chrome and install the app.
 2. Right-click a `.md` file → **Open with** → **Choose another app** → **Markdown Planet** → **Always**.
 
 ## License

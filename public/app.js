@@ -89,7 +89,7 @@ const ui = { editing: false, saving: false, banner: null };
 const idb = (() => {
   let dbp;
   const open = () => dbp ??= new Promise((resolve, reject) => {
-    const req = indexedDB.open('markdown-viewer', 1);
+    const req = indexedDB.open('markdown-planet', 1);
     req.onupgradeneeded = () => req.result.createObjectStore('kv');
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
@@ -985,8 +985,8 @@ async function showWelcome() {
 // a fresh start restores the tabs of the window that was used last.
 const sessionId = (() => {
   try {
-    let id = sessionStorage.getItem('mdv-session');
-    if (!id) sessionStorage.setItem('mdv-session', id = crypto.randomUUID());
+    let id = sessionStorage.getItem('mdp-session');
+    if (!id) sessionStorage.setItem('mdp-session', id = crypto.randomUUID());
     return id;
   } catch {
     return crypto.randomUUID();
@@ -1170,7 +1170,7 @@ function setEditing(on) {
     setScrollRatio(els.editor, fromRatio);
     setScrollRatio(els.preview, fromRatio);
   } else {
-    body.classList.toggle('toc-closed', tocWasOpen === false || lsGet('mdv-toc') === 'closed');
+    body.classList.toggle('toc-closed', tocWasOpen === false || lsGet('mdp-toc') === 'closed');
     setScrollRatio(document.scrollingElement, fromRatio);
   }
   syncTocButton();
@@ -1491,7 +1491,7 @@ window.addEventListener('afterprint', restoreAfterPrint);
 const THEMES = ['auto', 'light', 'dark'];
 const THEME_LABELS = { auto: 'auto', light: 'light', dark: 'dark' };
 const darkMQ = matchMedia('(prefers-color-scheme: dark)');
-let theme = THEMES.includes(lsGet('mdv-theme')) ? lsGet('mdv-theme') : 'auto';
+let theme = THEMES.includes(lsGet('mdp-theme')) ? lsGet('mdp-theme') : 'auto';
 const effectiveTheme = () => theme === 'auto' ? (darkMQ.matches ? 'dark' : 'light') : theme;
 const diagramTheme = () => lightDiagrams ? 'light' : effectiveTheme();
 
@@ -1516,7 +1516,7 @@ function toggleToc() {
   if (narrowMQ.matches) body.classList.toggle('toc-open');
   else {
     const closed = body.classList.toggle('toc-closed');
-    if (!ui.editing) lsSet('mdv-toc', closed ? 'closed' : 'open');
+    if (!ui.editing) lsSet('mdp-toc', closed ? 'closed' : 'open');
   }
   syncTocButton();
 }
@@ -1536,9 +1536,9 @@ function setWidth(prop, key, width, [min, max]) {
   lsSet(key, width == null ? '' : String(Math.round(width)));
   scheduleSpy();
 }
-const setSidebarWidth = (w) => setWidth('--sidebar', 'mdv-sidebar-w', w, [SIDEBAR_W[0], Math.min(SIDEBAR_W[1], innerWidth * 0.6)]);
+const setSidebarWidth = (w) => setWidth('--sidebar', 'mdp-sidebar-w', w, [SIDEBAR_W[0], Math.min(SIDEBAR_W[1], innerWidth * 0.6)]);
 // The text is centred, so its edge moves half as far as its width changes. It cannot grow past the space there is.
-const setContentWidth = (w) => setWidth('--content-w', 'mdv-content-w', w,
+const setContentWidth = (w) => setWidth('--content-w', 'mdp-content-w', w,
   [CONTENT_W[0], Math.max(CONTENT_W[0], els.preview.clientWidth)]);
 
 function makeResizer(handle, { width, set, factor }) {
@@ -1569,8 +1569,8 @@ makeResizer(els.sideResizer, { width: () => els.sidebar.getBoundingClientRect().
 makeResizer(els.colResizer, { width: () => els.column.getBoundingClientRect().width, set: setContentWidth, factor: 2 });
 
 function applySavedWidths() {
-  const side = +lsGet('mdv-sidebar-w');
-  const content = +lsGet('mdv-content-w');
+  const side = +lsGet('mdp-sidebar-w');
+  const content = +lsGet('mdp-content-w');
   if (side > 0) document.documentElement.style.setProperty('--sidebar', `${Math.min(SIDEBAR_W[1], Math.max(SIDEBAR_W[0], side))}px`);
   if (content > 0) document.documentElement.style.setProperty('--content-w', `${Math.max(CONTENT_W[0], content)}px`);
 }
@@ -1585,7 +1585,7 @@ els.btnBack.addEventListener('click', goBack);
 els.btnPdf.addEventListener('click', exportPdf);
 function setTheme(next) {
   theme = next;
-  lsSet('mdv-theme', theme);
+  lsSet('mdp-theme', theme);
   themeChanged();
 }
 els.btnTheme.addEventListener('click', () => {
@@ -1791,7 +1791,7 @@ async function boot() {
   applySavedWidths();
   // Making it the default app for .md files is a Windows step; elsewhere the instructions don't apply.
   els.wHowto.hidden = !/windows/i.test(navigator.userAgentData?.platform || navigator.userAgent);
-  if (lsGet('mdv-toc') === 'closed') document.body.classList.add('toc-closed');
+  if (lsGet('mdp-toc') === 'closed') document.body.classList.add('toc-closed');
   syncTocButton();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 

@@ -1,7 +1,7 @@
 // Offline support. Requests go to the network first so the page and its scripts always
 // come from the same deploy; the cache is the fallback when offline or when the network
 // is slower than NETWORK_TIMEOUT.
-const CACHE = 'mdv-v2';
+const CACHE = 'mdp-v1';
 const NETWORK_TIMEOUT = 3000;
 const SHELL = [
   './',
