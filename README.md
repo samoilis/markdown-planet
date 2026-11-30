@@ -48,3 +48,7 @@ The service worker (`public/sw.js`) fetches files from the network first and use
 
 1. Open the site in Edge or Chrome and install the app.
 2. Right-click a `.md` file → **Open with** → **Choose another app** → **Markdown Planet** → **Always**.
+
+## License
+
+[MIT](LICENSE). The libraries in `public/vendor/` keep their own licenses; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
