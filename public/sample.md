@@ -1,48 +1,48 @@
 ---
-title: Δείγμα εγγράφου
+title: Sample document
 tags: [markdown, demo]
 ---
 
-# Δείγμα Markdown
+# Markdown sample
 
-Αυτό το έγγραφο δείχνει τι υποστηρίζει ο **Markdown Planet**: *πλάγια*, **έντονα**, ~~διαγραμμένα~~, `inline code`, [εξωτερικοί σύνδεσμοι](https://commonmark.org) και <kbd>Ctrl</kbd> + <kbd>E</kbd> για επεξεργασία.
+This document shows what **Markdown Planet** supports: *italics*, **bold**, ~~strikethrough~~, `inline code`, [external links](https://commonmark.org) and <kbd>Ctrl</kbd> + <kbd>E</kbd> to edit.
 
 > [!NOTE]
-> Τα αρχεία που ανοίγεις από τον δίσκο ενημερώνονται αυτόματα όταν αλλάζουν σε άλλη εφαρμογή.
+> Files you open from disk update automatically when another app changes them.
 
-## Λίστες
+## Lists
 
-- Πρώτο στοιχείο
-- Δεύτερο στοιχείο
-  - Εμφωλευμένο
-  - Και άλλο ένα
-- Τρίτο στοιχείο
+- First item
+- Second item
+  - Nested
+  - And another one
+- Third item
 
-1. Άνοιξε ένα αρχείο
-2. Πάτα <kbd>Ctrl</kbd> + <kbd>E</kbd>
-3. Αποθήκευσε με <kbd>Ctrl</kbd> + <kbd>S</kbd>
+1. Open a file
+2. Press <kbd>Ctrl</kbd> + <kbd>E</kbd>
+3. Save with <kbd>Ctrl</kbd> + <kbd>S</kbd>
 
-### Λίστα εργασιών
+### Task list
 
-- [x] Προβολή αρχείων `.md`
-- [x] Επεξεργασία και αποθήκευση
-- [ ] Ένας καφές
+- [x] View `.md` files
+- [x] Edit and save
+- [ ] A cup of coffee
 
-## Πίνακας
+## Table
 
-| Συντόμευση | Ενέργεια | Σημείωση |
-|:-----------|:---------|---------:|
-| `Ctrl+O` | Άνοιγμα | πολλαπλή επιλογή |
-| `Ctrl+E` | Επεξεργασία | editor + προεπισκόπηση |
-| `Ctrl+S` | Αποθήκευση | στο ίδιο αρχείο |
-| `Ctrl+B` | Περιεχόμενα | πλευρική στήλη |
-| `Ctrl+P` | Εξαγωγή PDF | «Αποθήκευση ως PDF» |
-| `F5` | Ανανέωση | από τον δίσκο |
+| Shortcut | Action | Note |
+|:---------|:-------|-----:|
+| `Ctrl+O` | Open | multiple selection |
+| `Ctrl+E` | Edit | editor + preview |
+| `Ctrl+S` | Save | to the same file |
+| `Ctrl+B` | Contents | sidebar |
+| `Ctrl+P` | Export PDF | "Save as PDF" |
+| `F5` | Reload | from disk |
 
-## Κώδικας
+## Code
 
 ```js
-// Η εφαρμογή λαμβάνει τα αρχεία από τα Windows μέσω του launchQueue.
+// The app receives files from Windows through launchQueue.
 launchQueue.setConsumer(async ({ files }) => {
   const file = await files[0].getFile();
   render(await file.text());
@@ -60,46 +60,46 @@ def fib(n: int) -> list[int]:
 ```
 
 ```diff
-- παλιά γραμμή
-+ νέα γραμμή
+- old line
++ new line
 ```
 
-## Ειδοποιήσεις
+## Alerts
 
 > [!TIP]
-> Σύρε ένα αρχείο `.md` οπουδήποτε στο παράθυρο για να ανοίξει.
+> Drag a `.md` file anywhere into the window to open it.
 
 > [!IMPORTANT]
-> Για εικόνες με σχετική διαδρομή (π.χ. `./img/logo.png`) η εφαρμογή θα ζητήσει μία φορά πρόσβαση στον φάκελο.
+> For images with a relative path (e.g. `./img/logo.png`), the app asks once for access to the folder.
 
 > [!WARNING]
-> Αν το αρχείο αλλάξει στον δίσκο ενώ έχεις μη αποθηκευμένες αλλαγές, θα δεις προειδοποίηση πριν χαθεί οτιδήποτε.
+> If the file changes on disk while you have unsaved changes, you get a warning before anything is lost.
 
 > [!CAUTION]
-> Η αποθήκευση γράφει πάνω στο αρχικό αρχείο.
+> Saving overwrites the original file.
 
-## Διάγραμμα (Mermaid)
+## Diagram (Mermaid)
 
 ```mermaid
 flowchart LR
-  A[Αρχείο .md] -->|διπλό κλικ| B(Markdown Planet)
-  B --> C{Επεξεργασία;}
-  C -->|Ναι| D[Editor + προεπισκόπηση]
-  C -->|Όχι| E[Προβολή]
+  A[.md file] -->|double-click| B(Markdown Planet)
+  B --> C{Edit?}
+  C -->|Yes| D[Editor + preview]
+  C -->|No| E[View]
   D -->|Ctrl+S| A
 ```
 
-## Άλλα
+## Other
 
-Παράγραφος με <mark>επισήμανση</mark>, H<sub>2</sub>O και x<sup>2</sup>.
+A paragraph with <mark>highlighting</mark>, H<sub>2</sub>O and x<sup>2</sup>.
 
 <details>
-<summary>Πάτα για περισσότερα</summary>
+<summary>Click for more</summary>
 
-Κρυμμένο περιεχόμενο μέσα σε `<details>`.
+Hidden content inside `<details>`.
 
 </details>
 
 ---
 
-Τέλος δείγματος. Δοκίμασε τώρα το κουμπί επεξεργασίας ✏️ πάνω δεξιά.
+End of the sample. Now try the edit button ✏️ at the top right.

@@ -23,7 +23,7 @@ const els = {
 const MD_EXT = /\.(md|markdown|mdown|mkd|mkdn|mdwn|txt)$/i;
 const MD_TYPES = [{ description: 'Markdown', accept: { 'text/markdown': ['.md', '.markdown', '.mdown', '.mkd', '.mkdn', '.mdwn'], 'text/plain': ['.txt'] } }];
 // The open dialog also offers PDFs, which are converted to Markdown.
-const OPEN_TYPES = [{ description: 'Markdown και PDF', accept: { ...MD_TYPES[0].accept, 'application/pdf': ['.pdf'] } }];
+const OPEN_TYPES = [{ description: 'Markdown and PDF', accept: { ...MD_TYPES[0].accept, 'application/pdf': ['.pdf'] } }];
 const isPdf = (f) => /\.pdf$/i.test(f.name) || f.type === 'application/pdf';
 const isRelative = (url) => !!url && !/^([a-z][a-z0-9+.-]*:|\/\/|#)/i.test(url.trim());
 const esc = (s) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -119,14 +119,14 @@ function toast(msg, ms = 2400) {
 }
 
 function errorText(err) {
-  if (err?.name === 'NotFoundError') return 'Το αρχείο δεν βρέθηκε.';
-  if (err?.name === 'NotAllowedError' || err?.name === 'SecurityError') return 'Δεν δόθηκε άδεια πρόσβασης.';
+  if (err?.name === 'NotFoundError') return 'File not found.';
+  if (err?.name === 'NotAllowedError' || err?.name === 'SecurityError') return 'Access was not granted.';
   return err?.message || String(err);
 }
 
-const dateFmt = new Intl.DateTimeFormat('el-GR', { dateStyle: 'medium', timeStyle: 'short' });
-const timeFmt = new Intl.DateTimeFormat('el-GR', { timeStyle: 'short' });
-const dayFmt = new Intl.DateTimeFormat('el-GR', { day: 'numeric', month: 'short' });
+const dateFmt = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
+const timeFmt = new Intl.DateTimeFormat('en-GB', { timeStyle: 'short' });
+const dayFmt = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' });
 const fmtWhen = (at) => new Date(at).toDateString() === new Date().toDateString() ? timeFmt.format(at) : dayFmt.format(at);
 
 function showBanner(kind, text, actions, { warn = false } = {}) {
@@ -236,7 +236,7 @@ function enhanceCode(root) {
       block.dataset.src = code.textContent;
       const key = `${diagramTheme()}\n${code.textContent}`;
       if (mermaidCache.has(key)) block.innerHTML = mermaidCache.get(key);
-      else block.innerHTML = '<div class="mermaid-loading">Φόρτωση διαγράμματος…</div>';
+      else block.innerHTML = '<div class="mermaid-loading">Loading diagram…</div>';
       pre.replaceWith(block);
       continue;
     }
@@ -248,7 +248,7 @@ function enhanceCode(root) {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'copy-btn';
-    btn.title = 'Αντιγραφή';
+    btn.title = 'Copy';
     btn.innerHTML = ICONS.copy;
     pre.append(btn);
   }
@@ -329,7 +329,7 @@ function loadMermaid() {
     const s = document.createElement('script');
     s.src = 'vendor/mermaid.min.js';
     s.onload = () => resolve(window.mermaid);
-    s.onerror = () => { mermaidLoad = null; reject(new Error('Δεν φορτώθηκε το mermaid')); };
+    s.onerror = () => { mermaidLoad = null; reject(new Error('Failed to load mermaid')); };
     document.head.append(s);
   });
 }
@@ -378,7 +378,7 @@ function buildToc(root) {
   tocHeadings = [...root.querySelectorAll('h1, h2, h3, h4')];
   tocLinks = new Map();
   if (!tocHeadings.length) {
-    els.toc.innerHTML = '<div class="muted">Χωρίς επικεφαλίδες</div>';
+    els.toc.innerHTML = '<div class="muted">No headings</div>';
     return;
   }
   const min = Math.min(...tocHeadings.map((h) => +h.tagName[1]));
@@ -425,8 +425,8 @@ function scrollToId(id) {
 function updateMeta() {
   const words = (els.content.textContent.match(/[\p{L}\p{N}][\p{L}\p{N}'’_-]*/gu) ?? []).length;
   const mins = Math.max(1, Math.round(words / 220));
-  const lines = [`${words.toLocaleString('el-GR')} λέξεις · ~${mins} ${mins === 1 ? 'λεπτό' : 'λεπτά'} ανάγνωσης`];
-  if (state.file) lines.push(`Τροποποίηση: ${dateFmt.format(state.file.lastModified)}`);
+  const lines = [`${words.toLocaleString('en-GB')} ${words === 1 ? 'word' : 'words'} · ~${mins} min read`];
+  if (state.file) lines.push(`Modified: ${dateFmt.format(state.file.lastModified)}`);
   els.meta.replaceChildren(...lines.map((t) => Object.assign(document.createElement('div'), { textContent: t })));
 }
 
@@ -491,7 +491,7 @@ async function pickFolder() {
     const dir = await window.showDirectoryPicker({ id: 'md-folder', mode: 'read', startIn: doc.handle });
     const path = await dir.resolve(doc.handle);
     if (!path) {
-      toast('Ο φάκελος που επέλεξες δεν περιέχει αυτό το αρχείο.');
+      toast('The folder you chose does not contain this file.');
       return false;
     }
     const rest = [];
@@ -525,11 +525,11 @@ function updateFolderBanner() {
     !state.dir?.granted && els.content.querySelector('img[data-local-src]');
   if (!needsFolder) return hideBanner('folder');
   if (state.dir) {
-    showBanner('folder', `Για να εμφανιστούν οι εικόνες χρειάζεται πρόσβαση στον φάκελο «${state.dir.handle.name}».`,
-      [['Να επιτρέπεται', grantDir, true]]);
+    showBanner('folder', `To show the images, the app needs access to the folder "${state.dir.handle.name}".`,
+      [['Allow', grantDir, true]]);
   } else {
-    showBanner('folder', 'Το έγγραφο έχει εικόνες από τοπικά αρχεία. Για να εμφανιστούν, δώσε πρόσβαση στον φάκελό του (ή σε κάποιον γονικό φάκελο).',
-      [['Επιλογή φακέλου', pickFolder, true]]);
+    showBanner('folder', 'This document has images from local files. To show them, grant access to its folder (or a parent folder).',
+      [['Choose folder', pickFolder, true]]);
   }
 }
 
@@ -567,16 +567,16 @@ async function getFileAt(parts, root = state.dir.handle) {
 }
 
 async function openLocalLink(href, { inNewTab = false } = {}) {
-  if (!state.handle) return toast('Οι τοπικοί σύνδεσμοι λειτουργούν για αρχεία που άνοιξαν από τον δίσκο.');
+  if (!state.handle) return toast('Local links only work for files opened from disk.');
   if (!state.dir) {
-    toast('Διάλεξε τον φάκελο του εγγράφου για να ακολουθήσεις τοπικούς συνδέσμους.');
+    toast('Choose the document\'s folder to follow local links.');
     if (!(await pickFolder())) return;
   } else if (!state.dir.granted && !(await grantDir())) return;
   const hash = href.includes('#') ? href.slice(href.indexOf('#') + 1) : '';
   const parts = resolvePath(href);
-  if (!parts) return toast('Ο σύνδεσμος δείχνει έξω από τον φάκελο.');
+  if (!parts) return toast('The link points outside the folder.');
   let fh;
-  try { fh = await getFileAt(parts); } catch { return toast(`Δεν βρέθηκε: ${parts.join('/')}`); }
+  try { fh = await getFileAt(parts); } catch { return toast(`Not found: ${parts.join('/')}`); }
   if (MD_EXT.test(fh.name)) {
     if ((await (inNewTab ? openHandles([fh]) : navigate(fh, 'push'))) && hash) {
       try { scrollToId(decodeURIComponent(hash)); } catch {}
@@ -599,7 +599,7 @@ async function ensurePermission(handle, mode = 'read') {
 }
 
 function confirmDiscard() {
-  return !state.dirty || confirm(`Υπάρχουν μη αποθηκευμένες αλλαγές στο «${state.name}». Να απορριφθούν;`);
+  return !state.dirty || confirm(`"${state.name}" has unsaved changes. Discard them?`);
 }
 
 const sameEntry = async (a, b) => { try { return await a.isSameEntry(b); } catch { return false; } };
@@ -703,7 +703,7 @@ async function activate(tab, { prompt = true } = {}) {
     showPlaceholder(false);
     const result = await loadTab(tab, prompt);
     if (result === 'gone') {
-      toast(`Το αρχείο «${tab.name}» δεν βρέθηκε.`);
+      toast(`The file "${tab.name}" was not found.`);
       await forget(tab.handle);
       closeTab(tab, { force: true });
       return false;
@@ -722,7 +722,7 @@ async function activate(tab, { prompt = true } = {}) {
 function closeTab(tab, { force = false } = {}) {
   const i = tabs.indexOf(tab);
   if (i < 0) return;
-  if (!force && tab.dirty && !confirm(`Υπάρχουν μη αποθηκευμένες αλλαγές στο «${tab.name}». Να απορριφθούν;`)) return;
+  if (!force && tab.dirty && !confirm(`"${tab.name}" has unsaved changes. Discard them?`)) return;
   clearImageCache(tab);
   tabs.splice(i, 1);
   if (tab !== state) renderTabs();
@@ -753,7 +753,7 @@ function renderTabs() {
     el.tabIndex = 0;
     el.title = t.dir ? [t.dir.handle.name, ...t.dir.parts, t.name].join(' / ') : t.name;
     el.innerHTML = '<span class="tab-name"></span><i class="tab-dot"></i>' +
-      `<button type="button" class="tab-close" tabindex="-1" aria-label="Κλείσιμο καρτέλας" title="Κλείσιμο καρτέλας (Alt+W)">${ICONS.close}</button>`;
+      `<button type="button" class="tab-close" tabindex="-1" aria-label="Close tab" title="Close tab (Alt+W)">${ICONS.close}</button>`;
     el.querySelector('.tab-name').textContent = t.name;
     return el;
   }));
@@ -762,24 +762,24 @@ function renderTabs() {
 
 // A PDF opens as a new, unsaved Markdown document; the PDF itself is never written to.
 async function importPdf(file, source = null) {
-  toast(`Μετατροπή του «${file.name}» σε Markdown…`, 600_000);
+  toast(`Converting "${file.name}" to Markdown…`, 600_000);
   try {
     const { pdfToMarkdown } = await import('./pdf-import.js');
     const { markdown, pages, emptyPages } = await pdfToMarkdown(await file.arrayBuffer());
     if (!markdown.trim()) {
-      toast(`Το «${file.name}» δεν περιέχει κείμενο. Αν είναι σκαναρισμένο, χρειάζεται OCR, που δεν υποστηρίζεται.`, 7000);
+      toast(`"${file.name}" contains no text. If it is a scan, it needs OCR, which is not supported.`, 7000);
       return null;
     }
     const taken = new Set(tabs.map((t) => t.name));
     const base = file.name.replace(/\.pdf$/i, '');
     let name = `${base}.md`;
     for (let i = 2; taken.has(name); i++) name = `${base} ${i}.md`;
-    const count = pages === 1 ? 'Μετατράπηκε 1 σελίδα' : `Μετατράπηκαν ${pages} σελίδες`;
-    toast(emptyPages ? `${count}· ${emptyPages} χωρίς κείμενο (εικόνες ή σκαναρισμένες).` : `${count}. Αποθήκευσε για να κρατήσεις το .md.`, 5000);
+    const count = pages === 1 ? 'Converted 1 page' : `Converted ${pages} pages`;
+    toast(emptyPages ? `${count}; ${emptyPages} without text (images or scans).` : `${count}. Save to keep the .md file.`, 5000);
     return addTab({ loaded: true, name, text: markdown, dirty: true, source });
   } catch (err) {
-    const text = err?.name === 'PasswordException' ? 'είναι κλειδωμένο με κωδικό' : err?.name === 'InvalidPDFException' ? 'δεν είναι έγκυρο PDF' : errorText(err);
-    toast(`Το «${file.name}» δεν μετατράπηκε: ${text}.`, 7000);
+    const text = err?.name === 'PasswordException' ? 'it is password-protected' : err?.name === 'InvalidPDFException' ? 'it is not a valid PDF' : errorText(err);
+    toast(`"${file.name}" was not converted: ${text}.`, 7000);
     return null;
   }
 }
@@ -832,7 +832,7 @@ async function navigate(handle, history) {
   const tab = state;
   try {
     if (!(await ensurePermission(handle))) {
-      toast('Δεν δόθηκε άδεια ανάγνωσης.');
+      toast('Read permission was not granted.');
       return false;
     }
     const file = await handle.getFile();
@@ -864,8 +864,8 @@ async function newDocument() {
   closePopover();
   // Untitled documents get distinct names, so their tabs can be told apart.
   const taken = new Set(tabs.map((t) => t.name));
-  let name = 'Νέο έγγραφο.md';
-  for (let i = 2; taken.has(name); i++) name = `Νέο έγγραφο ${i}.md`;
+  let name = 'Untitled.md';
+  for (let i = 2; taken.has(name); i++) name = `Untitled ${i}.md`;
   await activate(addTab({ loaded: true, name }));
   setEditing(true);
   els.editor.focus();
@@ -985,8 +985,8 @@ function menuItem([label, icon, fn]) {
   b.addEventListener('click', fn);
   return b;
 }
-const MENU_NEW = ['Νέο αρχείο', ICONS.plus, () => newDocument()];
-const MENU_OPEN = ['Άνοιγμα αρχείου…', ICONS.file, () => { closePopover(); pickFile(); }];
+const MENU_NEW = ['New file', ICONS.plus, () => newDocument()];
+const MENU_OPEN = ['Open file…', ICONS.file, () => { closePopover(); pickFile(); }];
 
 // Shows the popover under a button, aligned to whichever side of the window the button is on.
 function openPopover(anchor, nodes, width) {
@@ -1012,7 +1012,7 @@ async function toggleRecentPopover() {
     ul.append(li);
   }
   const head = recent.length ? [ul, document.createElement('hr')]
-    : [Object.assign(document.createElement('div'), { className: 'empty-note', textContent: 'Δεν υπάρχουν πρόσφατα αρχεία.' })];
+    : [Object.assign(document.createElement('div'), { className: 'empty-note', textContent: 'No recent files.' })];
   openPopover(els.btnRecent, [...head, menuItem(MENU_OPEN), menuItem(MENU_NEW)], 340);
 }
 
@@ -1029,9 +1029,9 @@ function closePopover() {
 
 // ---------- Live reload ----------
 function showConflictBanner() {
-  showBanner('conflict', 'Το αρχείο άλλαξε στον δίσκο από άλλη εφαρμογή, ενώ έχεις μη αποθηκευμένες αλλαγές.', [
-    ['Φόρτωση από δίσκο', () => { hideBanner(); checkForChanges(true); }],
-    ['Κράτα τις δικές μου', () => hideBanner()],
+  showBanner('conflict', 'The file was changed on disk by another app while you have unsaved changes.', [
+    ['Load from disk', () => { hideBanner(); checkForChanges(true); }],
+    ['Keep mine', () => hideBanner()],
   ], { warn: true });
 }
 
@@ -1045,7 +1045,7 @@ async function checkForChanges(force = false) {
     const f = await doc.handle.getFile();
     if (doc !== state) return;
     els.live.classList.remove('missing');
-    els.live.title = 'Η προβολή ενημερώνεται αυτόματα όταν αλλάζει το αρχείο στον δίσκο';
+    els.live.title = 'The view updates automatically when the file changes on disk';
     const changed = f.lastModified !== doc.file?.lastModified || f.size !== doc.file?.size;
     if (!changed && !force) return;
     if (doc.dirty && !force) {
@@ -1069,11 +1069,11 @@ async function checkForChanges(force = false) {
       render();
       pulseLive();
     } else updateMeta();
-    if (force) toast('Ανανεώθηκε από τον δίσκο');
+    if (force) toast('Reloaded from disk');
   } catch {
     if (doc !== state) return;
     els.live.classList.add('missing');
-    els.live.title = 'Το αρχείο δεν βρέθηκε στον δίσκο';
+    els.live.title = 'File not found on disk';
   } finally {
     checking = false;
   }
@@ -1305,11 +1305,11 @@ async function save({ as = false } = {}) {
       handle = await window.showSaveFilePicker({ id: 'md-save', suggestedName: doc.name, startIn: doc.handle ?? doc.source ?? 'documents', types: MD_TYPES });
     }
     if (!(await ensurePermission(handle, 'readwrite'))) {
-      toast('Δεν δόθηκε άδεια εγγραφής.');
+      toast('Write permission was not granted.');
       return false;
     }
     if (handle === doc.handle && doc.diskChanged &&
-        !confirm('Το αρχείο άλλαξε στον δίσκο από άλλη εφαρμογή. Να αντικατασταθεί με τη δική σου έκδοση;')) return false;
+        !confirm('The file was changed on disk by another app. Overwrite it with your version?')) return false;
     ui.saving = true;
     const writable = await handle.createWritable();
     await writable.write(text);
@@ -1337,7 +1337,7 @@ async function save({ as = false } = {}) {
       else updateMeta();
     }
     renderTabs();
-    toast('Αποθηκεύτηκε');
+    toast('Saved');
     return true;
   } catch (err) {
     if (err.name !== 'AbortError') toast(errorText(err));
@@ -1406,7 +1406,7 @@ window.addEventListener('afterprint', restoreAfterPrint);
 
 // ---------- Theme ----------
 const THEMES = ['auto', 'light', 'dark'];
-const THEME_LABELS = { auto: 'αυτόματο', light: 'φωτεινό', dark: 'σκοτεινό' };
+const THEME_LABELS = { auto: 'auto', light: 'light', dark: 'dark' };
 const darkMQ = matchMedia('(prefers-color-scheme: dark)');
 let theme = THEMES.includes(lsGet('mdv-theme')) ? lsGet('mdv-theme') : 'auto';
 const effectiveTheme = () => theme === 'auto' ? (darkMQ.matches ? 'dark' : 'light') : theme;
@@ -1417,7 +1417,7 @@ function applyTheme() {
   if (theme === 'auto') root.removeAttribute('data-theme');
   else root.dataset.theme = theme;
   els.btnTheme.innerHTML = ICONS[theme];
-  els.btnTheme.title = `Θέμα: ${THEME_LABELS[theme]}`;
+  els.btnTheme.title = `Theme: ${THEME_LABELS[theme]}`;
   els.themeColor.content = effectiveTheme() === 'dark' ? '#12161c' : '#f8fafc';
 }
 function themeChanged() {
@@ -1504,7 +1504,7 @@ els.btnTheme.addEventListener('click', () => {
   theme = THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length];
   lsSet('mdv-theme', theme);
   themeChanged();
-  toast(`Θέμα: ${THEME_LABELS[theme]}`, 1200);
+  toast(`Theme: ${THEME_LABELS[theme]}`, 1200);
 });
 els.bannerClose.addEventListener('click', () => {
   if (ui.banner === 'folder') state.bannerDismissed = true;
@@ -1567,7 +1567,7 @@ els.content.addEventListener('click', async (e) => {
       copy.innerHTML = ICONS.check;
       setTimeout(() => { copy.innerHTML = ICONS.copy; }, 1400);
     } catch {
-      toast('Η αντιγραφή απέτυχε.');
+      toast('Copy failed.');
     }
     return;
   }
@@ -1679,7 +1679,7 @@ els.wInstall.addEventListener('click', async () => {
 });
 window.addEventListener('appinstalled', () => {
   els.wInstall.hidden = true;
-  toast('Η εφαρμογή εγκαταστάθηκε');
+  toast('App installed');
 });
 
 // ---------- Boot ----------

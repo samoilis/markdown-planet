@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="el">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data: https: http:; media-src 'self' blob: https:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Markdown Planet</title>
-<meta name="description" content="Προβολή και επεξεργασία τοπικών αρχείων Markdown, offline.">
+<meta name="description" content="View and edit local Markdown files, offline.">
 <meta name="theme-color" id="theme-color" content="#f8fafc">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
@@ -17,106 +17,106 @@
 <header class="topbar">
  <div class="tb-row">
   <div class="tb-left">
-    <button class="icon-btn doc-only" id="btn-toc" title="Περιεχόμενα (Ctrl+B)" aria-label="Περιεχόμενα"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h11M4 18h14"/></svg></button>
-    <button class="icon-btn" id="btn-back" title="Πίσω (Alt+←)" aria-label="Πίσω" hidden><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <button class="icon-btn doc-only" id="btn-toc" title="Contents (Ctrl+B)" aria-label="Contents"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h11M4 18h14"/></svg></button>
+    <button class="icon-btn" id="btn-back" title="Back (Alt+←)" aria-label="Back" hidden><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
     <div class="doc-title">
       <span id="doc-name">Markdown Planet</span>
-      <span id="doc-dirty" class="dirty" title="Μη αποθηκευμένες αλλαγές" hidden></span>
+      <span id="doc-dirty" class="dirty" title="Unsaved changes" hidden></span>
       <span id="doc-path" class="doc-path"></span>
     </div>
   </div>
   <div class="tb-right">
-    <span id="live" class="live" title="Η προβολή ενημερώνεται αυτόματα όταν αλλάζει το αρχείο στον δίσκο" hidden><i></i><span>Live</span></span>
-    <button class="btn doc-only" id="btn-save" title="Αποθήκευση (Ctrl+S)" hidden><svg viewBox="0 0 24 24"><path d="M5 4h11l3 3v12a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/></svg><span class="label">Αποθήκευση</span></button>
-    <button class="btn" id="btn-open" title="Άνοιγμα αρχείου (Ctrl+O)"><svg viewBox="0 0 24 24"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2h8.5A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/></svg><span class="label">Άνοιγμα</span></button>
-    <button class="icon-btn" id="btn-recent" title="Πρόσφατα" aria-label="Πρόσφατα" aria-haspopup="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></button>
-    <button class="icon-btn doc-only" id="btn-edit" title="Επεξεργασία (Ctrl+E)" aria-label="Επεξεργασία" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button>
-    <button class="icon-btn" id="btn-theme" title="Θέμα" aria-label="Θέμα"></button>
-    <button class="btn doc-only" id="btn-pdf" title="Εξαγωγή σε PDF ή εκτύπωση (Ctrl+P). Στο παράθυρο που ανοίγει, επίλεξε «Αποθήκευση ως PDF»."><svg viewBox="0 0 24 24"><path d="M14 3H7a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7z"/><path d="M14 3v4h4M12 10.5v6.5M9.5 14.5 12 17l2.5-2.5"/></svg><span class="label">PDF</span></button>
+    <span id="live" class="live" title="The view updates automatically when the file changes on disk" hidden><i></i><span>Live</span></span>
+    <button class="btn doc-only" id="btn-save" title="Save (Ctrl+S)" hidden><svg viewBox="0 0 24 24"><path d="M5 4h11l3 3v12a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/></svg><span class="label">Save</span></button>
+    <button class="btn" id="btn-open" title="Open file (Ctrl+O)"><svg viewBox="0 0 24 24"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2h8.5A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/></svg><span class="label">Open</span></button>
+    <button class="icon-btn" id="btn-recent" title="Recent" aria-label="Recent" aria-haspopup="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></button>
+    <button class="icon-btn doc-only" id="btn-edit" title="Edit (Ctrl+E)" aria-label="Edit" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button>
+    <button class="icon-btn" id="btn-theme" title="Theme" aria-label="Theme"></button>
+    <button class="btn doc-only" id="btn-pdf" title="Export to PDF or print (Ctrl+P). In the dialog that opens, choose &quot;Save as PDF&quot;."><svg viewBox="0 0 24 24"><path d="M14 3H7a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7z"/><path d="M14 3v4h4M12 10.5v6.5M9.5 14.5 12 17l2.5-2.5"/></svg><span class="label">PDF</span></button>
   </div>
  </div>
- <nav id="tabs" class="tabs" aria-label="Ανοιχτά αρχεία" hidden>
+ <nav id="tabs" class="tabs" aria-label="Open files" hidden>
   <div id="tab-list" class="tab-list" role="tablist"></div>
-  <button class="icon-btn small" id="tab-new" title="Νέα καρτέλα: νέο αρχείο (Alt+N) ή άνοιγμα αρχείου (Ctrl+O)" aria-label="Νέα καρτέλα" aria-haspopup="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button class="icon-btn small" id="tab-new" title="New tab: new file (Alt+N) or open a file (Ctrl+O)" aria-label="New tab" aria-haspopup="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
  </nav>
 </header>
 
 <div class="layout">
   <aside id="sidebar" class="sidebar">
     <section>
-      <h2>Περιεχόμενα</h2>
+      <h2>Contents</h2>
       <nav id="toc" class="toc"></nav>
     </section>
     <footer id="doc-meta" class="doc-meta"></footer>
   </aside>
-  <div id="sidebar-resizer" class="side-resizer" role="separator" aria-orientation="vertical" aria-label="Πλάτος πλαϊνής στήλης" tabindex="0" title="Σύρε για αλλαγή πλάτους · διπλό κλικ για επαναφορά"></div>
+  <div id="sidebar-resizer" class="side-resizer" role="separator" aria-orientation="vertical" aria-label="Sidebar width" tabindex="0" title="Drag to resize · double-click to reset"></div>
 
   <main id="main">
     <div id="banner" class="banner" hidden>
       <span id="banner-text"></span>
       <span id="banner-actions" class="banner-actions"></span>
-      <button class="icon-btn small" id="banner-close" aria-label="Κλείσιμο"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <button class="icon-btn small" id="banner-close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
 
     <section id="welcome" class="welcome">
       <img src="icons/icon.svg" alt="" width="72" height="72">
       <h1>Markdown Planet</h1>
-      <p class="lead">Άνοιξε ένα αρχείο <code>.md</code> ή σύρε το οπουδήποτε σε αυτό το παράθυρο. Τα <code>.pdf</code> μετατρέπονται σε Markdown.</p>
+      <p class="lead">Open a <code>.md</code> file or drag it anywhere into this window. <code>.pdf</code> files are converted to Markdown.</p>
       <div class="actions">
-        <button class="btn primary" id="w-open">Άνοιγμα αρχείου</button>
-        <button class="btn" id="w-new" title="Νέο αρχείο (Alt+N)">Νέο αρχείο</button>
-        <button class="btn" id="w-sample">Δείγμα</button>
-        <button class="btn" id="w-install" hidden>Εγκατάσταση εφαρμογής</button>
+        <button class="btn primary" id="w-open">Open file</button>
+        <button class="btn" id="w-new" title="New file (Alt+N)">New file</button>
+        <button class="btn" id="w-sample">Sample</button>
+        <button class="btn" id="w-install" hidden>Install app</button>
       </div>
       <div id="w-recent" class="recent" hidden>
-        <h2>Πρόσφατα</h2>
+        <h2>Recent</h2>
         <ul class="recent-list"></ul>
       </div>
       <details class="howto">
-        <summary>Ορισμός ως προεπιλεγμένη εφαρμογή στα Windows</summary>
+        <summary>Set as the default app on Windows</summary>
         <ol>
-          <li>Εγκατάστησε την εφαρμογή από Edge ή Chrome (κουμπί «Εγκατάσταση εφαρμογής» ή το εικονίδιο στη γραμμή διευθύνσεων).</li>
-          <li>Δεξί κλικ σε ένα αρχείο <code>.md</code> → <b>Άνοιγμα με</b> → <b>Επιλογή άλλης εφαρμογής</b>.</li>
-          <li>Διάλεξε <b>Markdown Planet</b> και πάτα <b>Πάντα</b>.</li>
-          <li>Την πρώτη φορά ο browser ρωτά αν επιτρέπεις στην εφαρμογή να ανοίγει αρχεία. Επίτρεψέ το και τσέκαρε να θυμάται την επιλογή.</li>
+          <li>Install the app from Edge or Chrome (the "Install app" button or the icon in the address bar).</li>
+          <li>Right-click a <code>.md</code> file → <b>Open with</b> → <b>Choose another app</b>.</li>
+          <li>Pick <b>Markdown Planet</b> and click <b>Always</b>.</li>
+          <li>The first time, the browser asks whether the app may open files. Allow it and check the box to remember your choice.</li>
         </ol>
       </details>
       <p class="hints">
-        <span><kbd>Ctrl</kbd> <kbd>O</kbd> άνοιγμα</span>
-        <span><kbd>Alt</kbd> <kbd>N</kbd> νέο αρχείο</span>
-        <span><kbd>Ctrl</kbd> <kbd>E</kbd> επεξεργασία</span>
-        <span><kbd>Ctrl</kbd> <kbd>S</kbd> αποθήκευση</span>
-        <span><kbd>Ctrl</kbd> <kbd>B</kbd> περιεχόμενα</span>
+        <span><kbd>Ctrl</kbd> <kbd>O</kbd> open</span>
+        <span><kbd>Alt</kbd> <kbd>N</kbd> new file</span>
+        <span><kbd>Ctrl</kbd> <kbd>E</kbd> edit</span>
+        <span><kbd>Ctrl</kbd> <kbd>S</kbd> save</span>
+        <span><kbd>Ctrl</kbd> <kbd>B</kbd> contents</span>
         <span><kbd>Ctrl</kbd> <kbd>P</kbd> PDF</span>
-        <span><kbd>Alt</kbd> <kbd>W</kbd> κλείσιμο καρτέλας</span>
-        <span><kbd>F5</kbd> ανανέωση</span>
+        <span><kbd>Alt</kbd> <kbd>W</kbd> close tab</span>
+        <span><kbd>F5</kbd> reload</span>
       </p>
     </section>
 
     <section id="locked" class="welcome locked" hidden>
       <h1 id="locked-name"></h1>
-      <p class="lead">Το αρχείο ήταν ανοιχτό την προηγούμενη φορά. Ο browser χρειάζεται ξανά την άδειά σου για να το διαβάσει.</p>
+      <p class="lead">This file was open last time. The browser needs your permission again to read it.</p>
       <div class="actions">
-        <button class="btn primary" id="locked-open">Να επιτρέπεται</button>
-        <button class="btn" id="locked-close">Κλείσιμο καρτέλας</button>
+        <button class="btn primary" id="locked-open">Allow</button>
+        <button class="btn" id="locked-close">Close tab</button>
       </div>
     </section>
 
     <div id="doc" class="doc" hidden>
       <div class="editor-pane">
-        <textarea id="editor" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Επεξεργαστής Markdown"></textarea>
+        <textarea id="editor" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Markdown editor"></textarea>
       </div>
       <div class="preview-pane" id="preview">
         <div class="column" id="column">
           <article id="content" class="markdown-body"></article>
-          <div id="column-resizer" class="col-resizer" role="separator" aria-orientation="vertical" aria-label="Πλάτος κειμένου" tabindex="0" title="Σύρε για αλλαγή πλάτους κειμένου · διπλό κλικ για επαναφορά"><i></i></div>
+          <div id="column-resizer" class="col-resizer" role="separator" aria-orientation="vertical" aria-label="Text width" tabindex="0" title="Drag to resize the text · double-click to reset"><i></i></div>
         </div>
       </div>
     </div>
   </main>
 </div>
 
-<div id="drop" class="drop" hidden><div>Άφησε τα αρχεία για προβολή</div></div>
+<div id="drop" class="drop" hidden><div>Drop files to view them</div></div>
 <div id="recent-pop" class="popover" role="menu" hidden></div>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <input type="file" id="file-input" accept=".md,.markdown,.mdown,.mkd,.mkdn,.mdwn,.txt,.pdf,text/markdown,application/pdf" multiple hidden>

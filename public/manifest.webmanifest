@@ -1,14 +1,14 @@
 {
   "name": "Markdown Planet",
   "short_name": "Markdown",
-  "description": "Προβολή και επεξεργασία τοπικών αρχείων Markdown, offline.",
+  "description": "View and edit local Markdown files, offline.",
   "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#ffffff",
   "theme_color": "#f8fafc",
-  "lang": "el",
+  "lang": "en",
   "icons": [
     { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },

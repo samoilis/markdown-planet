@@ -1,50 +1,50 @@
 # Markdown Planet
 
-Εφαρμογή (PWA) για προβολή και επεξεργασία τοπικών αρχείων Markdown. Εγκαθίσταται από Edge ή Chrome και δηλώνεται στα Windows ως εφαρμογή για αρχεία `.md`, οπότε μπορεί να γίνει η προεπιλογή τους.
+A Progressive Web App (PWA) for viewing and editing local Markdown files. It installs from Edge or Chrome and registers with Windows as an app for `.md` files, so it can become their default.
 
-## Δυνατότητες
+## Features
 
-- Εμφάνιση όπως στο GitHub: πίνακες, λίστες εργασιών, ειδοποιήσεις (`> [!NOTE]`), χρωματισμός κώδικα, διαγράμματα Mermaid, front matter.
-- Καρτέλες: κάθε αρχείο ανοίγει σε δική του καρτέλα, μέσα στο ίδιο παράθυρο. Όταν η εφαρμογή ανοίγει χωρίς αρχείο, επαναφέρει τις καρτέλες της προηγούμενης φοράς, εκτός από τα αρχεία που δεν υπάρχουν πια.
-- Αυτόματη ενημέρωση όταν το αρχείο αλλάζει στον δίσκο.
-- Επεξεργασία με ζωντανή προεπισκόπηση (`Ctrl+E`) και αποθήκευση στο ίδιο αρχείο (`Ctrl+S`). Κάθε καρτέλα έχει το δικό της ιστορικό αναίρεσης (`Ctrl+Z`, `Ctrl+Y`).
-- Το πλάτος της πλαϊνής στήλης και το πλάτος του κειμένου αλλάζουν με σύρσιμο: στο δεξί άκρο της στήλης και στη γραμμή δεξιά από το κείμενο, που μένει πάντα κεντραρισμένο. Διπλό κλικ επαναφέρει το αρχικό πλάτος.
-- Εικόνες και σύνδεσμοι με σχετικές διαδρομές, αφού δοθεί πρόσβαση στον φάκελο.
-- Εξαγωγή σε PDF (κουμπί **PDF** ή `Ctrl+P` → «Αποθήκευση ως PDF»): κείμενο που επιλέγεται, σύνδεσμοι που δουλεύουν, πάντα φωτεινό θέμα, ανοιχτά τα `<details>`, το όνομα του αρχείου ως προτεινόμενο όνομα.
-- Μετατροπή PDF σε Markdown: ένα `.pdf` που ανοίγεις ή σέρνεις στο παράθυρο γίνεται νέα, μη αποθηκευμένη καρτέλα `.md`. Η μετατροπή γίνεται στον browser με το pdf.js, χωρίς να ανεβαίνει το αρχείο πουθενά, και αναγνωρίζει επικεφαλίδες, παραγράφους, λίστες, πίνακες, κώδικα, έντονα, πλάγια και συνδέσμους, ενώ αφαιρεί επαναλαμβανόμενες κεφαλίδες, υποσέλιδα και αριθμούς σελίδων. Η εγκατεστημένη εφαρμογή εμφανίζεται και στο «Άνοιγμα με» των Windows για αρχεία `.pdf`. Τα σκαναρισμένα PDF δεν έχουν κείμενο και δεν μετατρέπονται (δεν γίνεται OCR), και οι εικόνες παραλείπονται.
-- Πίνακας περιεχομένων, πρόσφατα αρχεία, φωτεινό και σκοτεινό θέμα.
-- Λειτουργεί offline. Όλες οι βιβλιοθήκες είναι τοπικές (`public/vendor`) και η εφαρμογή δεν κάνει εξωτερικά αιτήματα.
+- GitHub-style rendering: tables, task lists, alerts (`> [!NOTE]`), syntax highlighting, Mermaid diagrams, front matter.
+- Tabs: each file opens in its own tab, in the same window. When the app starts without a file, it restores the tabs from last time, except for files that no longer exist.
+- Automatic refresh when the file changes on disk.
+- Editing with live preview (`Ctrl+E`) and saving to the same file (`Ctrl+S`). Each tab has its own undo history (`Ctrl+Z`, `Ctrl+Y`).
+- Drag to resize the sidebar and the text column: drag the right edge of the sidebar, or the bar to the right of the text, which always stays centered. Double-click restores the default width.
+- Images and links with relative paths, once access to the folder is granted.
+- PDF export (the **PDF** button or `Ctrl+P` → "Save as PDF"): selectable text, working links, always the light theme, `<details>` expanded, and the file name as the suggested name.
+- PDF to Markdown conversion: a `.pdf` you open or drag into the window becomes a new, unsaved `.md` tab. The conversion runs in the browser with pdf.js, without uploading the file anywhere. It recognizes headings, paragraphs, lists, tables, code, bold, italics and links, and removes repeated headers, footers and page numbers. The installed app also appears in the Windows "Open with" menu for `.pdf` files. Scanned PDFs have no text and are not converted (there is no OCR), and images are skipped.
+- Table of contents, recent files, light and dark themes.
+- Works offline. All libraries are local (`public/vendor`) and the app makes no external requests.
 
-## Συντομεύσεις
+## Shortcuts
 
-| Πλήκτρα | Ενέργεια |
+| Keys | Action |
 |---|---|
-| `Ctrl+O` | Άνοιγμα αρχείου |
-| `Alt+N` ή `+` στη γραμμή καρτελών | Νέο αρχείο |
-| `Ctrl+E` | Επεξεργασία / προβολή |
-| `Ctrl+S`, `Ctrl+Shift+S` | Αποθήκευση, αποθήκευση ως |
-| `Ctrl+B` | Πίνακας περιεχομένων (στον editor: έντονα) |
-| `Ctrl+P` | Εξαγωγή PDF / εκτύπωση |
-| `F5` | Επαναφόρτωση από τον δίσκο |
-| `Alt+←` | Πίσω, μετά από τοπικό σύνδεσμο |
-| `Alt+W` ή μεσαίο κλικ στην καρτέλα | Κλείσιμο καρτέλας |
-| `Alt+PageDown`, `Alt+PageUp` | Επόμενη, προηγούμενη καρτέλα |
-| `Ctrl+κλικ` σε τοπικό σύνδεσμο | Άνοιγμα σε νέα καρτέλα |
+| `Ctrl+O` | Open file |
+| `Alt+N` or `+` in the tab bar | New file |
+| `Ctrl+E` | Edit / view |
+| `Ctrl+S`, `Ctrl+Shift+S` | Save, save as |
+| `Ctrl+B` | Table of contents (in the editor: bold) |
+| `Ctrl+P` | Export PDF / print |
+| `F5` | Reload from disk |
+| `Alt+←` | Back, after following a local link |
+| `Alt+W` or middle-click on a tab | Close tab |
+| `Alt+PageDown`, `Alt+PageUp` | Next, previous tab |
+| `Ctrl+click` on a local link | Open in a new tab |
 
-## Ανάπτυξη
+## Development
 
-Η εφαρμογή είναι στατικά αρχεία στο `public/`, χωρίς βήμα build. Το Cloudflare Workers τα σερβίρει ως static assets στο https://markdown-viewer.samoilis.workers.dev.
+The app is static files in `public/`, with no build step. Cloudflare Workers serves them as static assets at https://markdown-viewer.samoilis.workers.dev.
 
 ```bash
 npm install
 npm run dev      # http://localhost:8787
 ```
 
-Κάθε push στο `main` κάνει αυτόματα deploy μέσω του Cloudflare Workers Builds (`npx wrangler deploy`). Το ιστορικό των builds είναι στο dashboard: Worker → **Deployments** → **View build history**. Χειροκίνητο deploy γίνεται με `npm run deploy`, με σύνδεση στον λογαριασμό που ορίζει το `account_id` στο `wrangler.jsonc`.
+Every push to `main` deploys automatically through Cloudflare Workers Builds (`npx wrangler deploy`). The build history is in the dashboard: Worker → **Deployments** → **View build history**. To deploy manually, run `npm run deploy` while signed in to the account set by `account_id` in `wrangler.jsonc`.
 
-Ο service worker (`public/sw.js`) φέρνει τα αρχεία πρώτα από το δίκτυο και χρησιμοποιεί την cache μόνο offline ή όταν το δίκτυο αργεί πάνω από 3 δευτερόλεπτα. Έτσι οι εγκατεστημένες εφαρμογές παίρνουν κάθε deploy στο επόμενο άνοιγμα, χωρίς ανάμεικτες εκδόσεις αρχείων. Αν αλλάξει η λίστα `SHELL`, άλλαξε και το `CACHE`, ώστε να ξαναγεμίσει η cache.
+The service worker (`public/sw.js`) fetches files from the network first and uses the cache only when offline or when the network takes longer than 3 seconds. This way installed apps pick up each deploy the next time they open, without mixing file versions. If the `SHELL` list changes, change `CACHE` too, so the cache is refilled.
 
-## Ορισμός ως προεπιλογή στα Windows
+## Setting it as the default on Windows
 
-1. Άνοιξε το site σε Edge ή Chrome και εγκατάστησε την εφαρμογή.
-2. Δεξί κλικ σε ένα `.md` → **Άνοιγμα με** → **Επιλογή άλλης εφαρμογής** → **Markdown Planet** → **Πάντα**.
+1. Open the site in Edge or Chrome and install the app.
+2. Right-click a `.md` file → **Open with** → **Choose another app** → **Markdown Planet** → **Always**.
