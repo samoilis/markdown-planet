@@ -5,7 +5,7 @@ A Progressive Web App (PWA) for viewing and editing local Markdown files. It ins
 ## Features
 
 - GitHub-style rendering: tables, task lists, alerts (`> [!NOTE]`), syntax highlighting, Mermaid diagrams, front matter.
-- Tabs: each file opens in its own tab, in the same window. When the app starts without a file, it restores the tabs from last time, except for files that no longer exist.
+- Tabs: each file opens in its own tab, in the same window. When the app starts, it restores the tabs from last time, except for files that no longer exist. A file the app is opened with (a double-click or "Open with") opens in a tab next to them.
 - Automatic refresh when the file changes on disk.
 - Editing with live preview (`Ctrl+E`) and saving to the same file (`Ctrl+S`). Each tab has its own undo history (`Ctrl+Z`, `Ctrl+Y`).
 - Drag to resize the sidebar and the text column: drag the right edge of the sidebar, or the bar to the right of the text, which always stays centered. Double-click restores the default width.

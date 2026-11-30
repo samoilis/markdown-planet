@@ -931,7 +931,7 @@ async function showWelcome() {
 }
 
 // Each window remembers its tabs. A reload restores that window's own tabs;
-// a fresh start without a file restores the tabs of the window that was used last.
+// a fresh start restores the tabs of the window that was used last.
 const sessionId = (() => {
   try {
     let id = sessionStorage.getItem('mdv-session');
@@ -952,6 +952,7 @@ function saveSession() {
   }).catch(() => {});
 }
 
+// Puts back the saved tabs and returns the one that was active, without showing it yet.
 async function restoreSession() {
   const all = (await idb.get('sessions')) ?? {};
   const saved = all[sessionId] ?? Object.values(all).sort((a, b) => b.at - a.at)[0];
@@ -970,9 +971,9 @@ async function restoreSession() {
     restored.push(tab);
     if (i === saved.active) active = tab;
   }
-  if (!restored.length || tabs.length) return;
+  if (!restored.length || tabs.length) return null;
   tabs = restored;
-  await activate(active ?? restored[0], { prompt: false });
+  return active ?? restored[0];
 }
 
 // ---------- Popover (recent files, new tab menu) ----------
@@ -1690,17 +1691,24 @@ async function boot() {
   syncTocButton();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 
+  // The tabs of last time come back on every start. Files the app is launched with
+  // (a double-click, "Open with") open next to them, and the first of those is shown.
   let launched = false;
+  const restoring = restoreSession();
   if ('launchQueue' in window) {
     window.launchQueue.setConsumer(async ({ files }) => {
       const handles = (files ?? []).filter((h) => h.kind === 'file');
       if (!handles.length) return;
       launched = true;
+      const last = await restoring;
       await openHandles(handles);
+      // Nothing opened (a PDF that failed to convert): show the restored tabs instead.
+      if (last && state === NO_TAB) await activate(last, { prompt: false });
     });
   }
-  await new Promise((r) => setTimeout(r, 60));
-  if (!launched && !tabs.length) await restoreSession();
+  // Launch files arrive shortly after the consumer is set: wait a moment, so the wrong tab doesn't flash first.
+  const [last] = await Promise.all([restoring, new Promise((r) => setTimeout(r, 60))]);
+  if (last && !launched && state === NO_TAB) await activate(last, { prompt: false });
   if (!tabs.length) showEmpty();
 }
 
