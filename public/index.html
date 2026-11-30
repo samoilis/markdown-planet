@@ -30,9 +30,10 @@
     <button class="btn doc-only" id="btn-save" title="Save (Ctrl+S)" hidden><svg viewBox="0 0 24 24"><path d="M5 4h11l3 3v12a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/></svg><span class="label">Save</span></button>
     <button class="btn" id="btn-open" title="Open file (Ctrl+O)"><svg viewBox="0 0 24 24"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2h8.5A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/></svg><span class="label">Open</span></button>
     <button class="icon-btn" id="btn-recent" title="Recent" aria-label="Recent" aria-haspopup="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></button>
-    <button class="icon-btn doc-only" id="btn-edit" title="Edit (Ctrl+E)" aria-label="Edit" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button>
-    <button class="icon-btn" id="btn-theme" title="Theme" aria-label="Theme"></button>
-    <button class="btn doc-only" id="btn-pdf" title="Export to PDF or print (Ctrl+P). In the dialog that opens, choose &quot;Save as PDF&quot;."><svg viewBox="0 0 24 24"><path d="M14 3H7a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7z"/><path d="M14 3v4h4M12 10.5v6.5M9.5 14.5 12 17l2.5-2.5"/></svg><span class="label">PDF</span></button>
+    <button class="btn doc-only" id="btn-edit" title="Edit (Ctrl+E)" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg><span class="label">Edit</span></button>
+    <button class="icon-btn wide-only" id="btn-theme" title="Theme" aria-label="Theme"></button>
+    <button class="icon-btn doc-only wide-only" id="btn-pdf" title="Export to PDF or print (Ctrl+P). In the dialog that opens, choose &quot;Save as PDF&quot;." aria-label="Export to PDF"><svg viewBox="0 0 24 24"><path d="M14 3H7a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7z"/><path d="M14 3v4h4M12 10.5v6.5M9.5 14.5 12 17l2.5-2.5"/></svg></button>
+    <button class="icon-btn narrow-only" id="btn-more" title="More" aria-label="More" aria-haspopup="true"><svg viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/></svg></button>
   </div>
  </div>
  <nav id="tabs" class="tabs" aria-label="Open files" hidden>
@@ -72,7 +73,7 @@
         <h2>Recent</h2>
         <ul class="recent-list"></ul>
       </div>
-      <details class="howto">
+      <details class="howto" id="w-howto" hidden>
         <summary>Set as the default app on Windows</summary>
         <ol>
           <li>Install the app from Edge or Chrome (the "Install app" button or the icon in the address bar).</li>
@@ -103,6 +104,10 @@
     </section>
 
     <div id="doc" class="doc" hidden>
+      <div class="pane-switch" id="pane-switch" role="group" aria-label="Show">
+        <button type="button" data-pane="editor" aria-pressed="true">Edit</button>
+        <button type="button" data-pane="preview" aria-pressed="false">Preview</button>
+      </div>
       <div class="editor-pane">
         <textarea id="editor" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Markdown editor"></textarea>
       </div>
@@ -119,6 +124,11 @@
 <div id="drop" class="drop" hidden><div>Drop files to view them</div></div>
 <div id="recent-pop" class="popover" role="menu" hidden></div>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
+<dialog id="dialog" class="dialog" aria-labelledby="dialog-title" aria-describedby="dialog-text">
+  <h2 id="dialog-title"></h2>
+  <p id="dialog-text"></p>
+  <div id="dialog-actions" class="dialog-actions"></div>
+</dialog>
 <input type="file" id="file-input" accept=".md,.markdown,.mdown,.mkd,.mkdn,.mdwn,.txt,.pdf,text/markdown,application/pdf" multiple hidden>
 </body>
 </html>

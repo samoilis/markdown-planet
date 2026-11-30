@@ -8,16 +8,17 @@ const $ = (sel) => document.querySelector(sel);
 const els = {
   docName: $('#doc-name'), docPath: $('#doc-path'), docDirty: $('#doc-dirty'), live: $('#live'),
   btnToc: $('#btn-toc'), btnBack: $('#btn-back'), btnSave: $('#btn-save'), btnOpen: $('#btn-open'),
-  btnRecent: $('#btn-recent'), btnEdit: $('#btn-edit'), btnTheme: $('#btn-theme'), btnPdf: $('#btn-pdf'),
+  btnRecent: $('#btn-recent'), btnEdit: $('#btn-edit'), btnTheme: $('#btn-theme'), btnPdf: $('#btn-pdf'), btnMore: $('#btn-more'),
   sidebar: $('#sidebar'), toc: $('#toc'), meta: $('#doc-meta'),
   tabs: $('#tabs'), tabList: $('#tab-list'), tabNew: $('#tab-new'),
   locked: $('#locked'), lockedName: $('#locked-name'), lockedOpen: $('#locked-open'), lockedClose: $('#locked-close'),
   banner: $('#banner'), bannerText: $('#banner-text'), bannerActions: $('#banner-actions'), bannerClose: $('#banner-close'),
-  welcome: $('#welcome'), wRecent: $('#w-recent'), wInstall: $('#w-install'),
-  doc: $('#doc'), editor: $('#editor'), preview: $('#preview'), content: $('#content'),
+  welcome: $('#welcome'), wRecent: $('#w-recent'), wInstall: $('#w-install'), wHowto: $('#w-howto'),
+  doc: $('#doc'), paneSwitch: $('#pane-switch'), editor: $('#editor'), preview: $('#preview'), content: $('#content'),
   column: $('#column'), sideResizer: $('#sidebar-resizer'), colResizer: $('#column-resizer'),
   drop: $('#drop'), popover: $('#recent-pop'), toast: $('#toast'), fileInput: $('#file-input'),
   themeColor: $('#theme-color'),
+  dialog: $('#dialog'), dialogTitle: $('#dialog-title'), dialogText: $('#dialog-text'), dialogActions: $('#dialog-actions'),
 };
 
 const MD_EXT = /\.(md|markdown|mdown|mkd|mkdn|mdwn|txt)$/i;
@@ -36,6 +37,7 @@ const ICONS = {
   file: svg('<path d="M14 3H7a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7z"/><path d="M14 3v4h4"/>'),
   plus: svg('<path d="M12 5v14M5 12h14"/>'),
   close: svg('<path d="M7 7l10 10M17 7L7 17"/>'),
+  pdf: svg('<path d="M14 3H7a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7z"/><path d="M14 3v4h4M12 10.5v6.5M9.5 14.5 12 17l2.5-2.5"/>'),
   auto: svg('<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/>'),
   light: svg('<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/>'),
   dark: svg('<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>'),
@@ -116,6 +118,42 @@ function toast(msg, ms = 2400) {
   els.toast.classList.add('show');
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => els.toast.classList.remove('show'), ms);
+}
+
+// A modal question in place of confirm(). Resolves with the value of the button pressed, or 'cancel'.
+// buttons: [{ label, value, primary, danger, focus }]; the first primary (or focus) button gets the focus.
+function ask(title, text, buttons) {
+  const d = els.dialog;
+  if (d.open) return Promise.resolve('cancel');
+  els.dialogTitle.textContent = title;
+  els.dialogText.textContent = text;
+  els.dialogActions.replaceChildren(...buttons.map(({ label, value, primary, danger }) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'btn' + (primary ? ' primary' : '') + (danger ? ' danger' : '');
+    b.textContent = label;
+    b.addEventListener('click', () => d.close(value));
+    return b;
+  }));
+  d.returnValue = '';
+  return new Promise((resolve) => {
+    d.addEventListener('close', () => resolve(d.returnValue || 'cancel'), { once: true });
+    d.showModal();
+    const i = Math.max(0, buttons.findIndex((b) => b.focus || b.primary));
+    els.dialogActions.children[i].focus();
+  });
+}
+
+// Before unsaved changes in the active tab would be lost: save them, drop them, or stop. Resolves true to go ahead.
+async function settleUnsaved() {
+  if (!state.dirty) return true;
+  const choice = await ask(`Save changes to "${state.name}"?`, "Your changes will be lost if you don't save them.", [
+    { label: 'Save', value: 'save', primary: true },
+    { label: "Don't save", value: 'discard' },
+    { label: 'Cancel', value: 'cancel' },
+  ]);
+  if (choice === 'save') return save();
+  return choice === 'discard';
 }
 
 function errorText(err) {
@@ -422,10 +460,22 @@ function scrollToId(id) {
   return true;
 }
 
+// Only the text a reader reads: diagrams (whose SVG carries its own CSS) and front matter don't count.
+const NOT_READ = '.mermaid-block, .frontmatter, svg, style, script';
+function countWords(root) {
+  let text = '';
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
+    acceptNode: (n) => n.nodeType === Node.TEXT_NODE ? NodeFilter.FILTER_ACCEPT
+      : n.matches(NOT_READ) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_SKIP,
+  });
+  while (walker.nextNode()) text += walker.currentNode.data;
+  return (text.match(/[\p{L}\p{N}][\p{L}\p{N}'’_-]*/gu) ?? []).length;
+}
+
 function updateMeta() {
-  const words = (els.content.textContent.match(/[\p{L}\p{N}][\p{L}\p{N}'’_-]*/gu) ?? []).length;
+  const words = countWords(els.content);
   const mins = Math.max(1, Math.round(words / 220));
-  const lines = [`${words.toLocaleString('en-GB')} ${words === 1 ? 'word' : 'words'} · ~${mins} min read`];
+  const lines = [words ? `${words.toLocaleString('en-GB')} ${words === 1 ? 'word' : 'words'} · ~${mins} min read` : 'No text yet'];
   if (state.file) lines.push(`Modified: ${dateFmt.format(state.file.lastModified)}`);
   els.meta.replaceChildren(...lines.map((t) => Object.assign(document.createElement('div'), { textContent: t })));
 }
@@ -598,10 +648,6 @@ async function ensurePermission(handle, mode = 'read') {
   return (await handle.requestPermission({ mode })) === 'granted';
 }
 
-function confirmDiscard() {
-  return !state.dirty || confirm(`"${state.name}" has unsaved changes. Discard them?`);
-}
-
 const sameEntry = async (a, b) => { try { return await a.isSameEntry(b); } catch { return false; } };
 
 // Fills a tab with the contents of a file. Everything is read first, so the tab changes in one step.
@@ -719,10 +765,15 @@ async function activate(tab, { prompt = true } = {}) {
   return true;
 }
 
-function closeTab(tab, { force = false } = {}) {
+async function closeTab(tab, { force = false } = {}) {
+  if (!tabs.includes(tab)) return;
+  if (!force && tab.dirty) {
+    // Show the tab first, so it is clear which changes the question is about.
+    if (tab !== state) await activate(tab);
+    if (!(await settleUnsaved())) return;
+  }
   const i = tabs.indexOf(tab);
   if (i < 0) return;
-  if (!force && tab.dirty && !confirm(`"${tab.name}" has unsaved changes. Discard them?`)) return;
   clearImageCache(tab);
   tabs.splice(i, 1);
   if (tab !== state) renderTabs();
@@ -779,7 +830,7 @@ async function importPdf(file, source = null) {
     return addTab({ loaded: true, name, text: markdown, dirty: true, source });
   } catch (err) {
     const text = err?.name === 'PasswordException' ? 'it is password-protected' : err?.name === 'InvalidPDFException' ? 'it is not a valid PDF' : errorText(err);
-    toast(`"${file.name}" was not converted: ${text}.`, 7000);
+    toast(`"${file.name}" was not converted: ${text.replace(/\.$/, '')}.`, 7000);
     return null;
   }
 }
@@ -828,7 +879,7 @@ async function openFiles(files) {
 
 // Replaces the document of the active tab: 'push' after following a link, 'pop' when going back.
 async function navigate(handle, history) {
-  if (!confirmDiscard()) return false;
+  if (!(await settleUnsaved())) return false;
   const tab = state;
   try {
     if (!(await ensurePermission(handle))) {
@@ -1087,7 +1138,14 @@ function pulseLive() {
 }
 
 async function reloadFromDisk() {
-  if (confirmDiscard()) await checkForChanges(true);
+  if (state.dirty) {
+    const choice = await ask(`Reload "${state.name}" from disk?`, 'Your unsaved changes will be lost.', [
+      { label: 'Discard and reload', value: 'reload', danger: true },
+      { label: 'Cancel', value: 'cancel', focus: true },
+    ]);
+    if (choice !== 'reload') return;
+  }
+  await checkForChanges(true);
 }
 
 // ---------- Editing ----------
@@ -1099,7 +1157,10 @@ function setEditing(on) {
   ui.editing = on;
   body.classList.toggle('editing', on);
   els.btnEdit.setAttribute('aria-pressed', String(on));
+  els.btnEdit.querySelector('.label').textContent = on ? 'Done' : 'Edit';
+  els.btnEdit.title = on ? 'Back to reading (Ctrl+E)' : 'Edit (Ctrl+E)';
   els.btnSave.hidden = !(on || state.dirty);
+  setPane('editor');
   // Give the editor room: hide the outline while editing, restore it afterwards.
   if (on) {
     tocWasOpen = !body.classList.contains('toc-closed');
@@ -1118,6 +1179,24 @@ function setEditing(on) {
 
 const scrollRatio = (el) => el.scrollTop / Math.max(1, el.scrollHeight - el.clientHeight);
 const setScrollRatio = (el, r) => { el.scrollTop = r * (el.scrollHeight - el.clientHeight); };
+
+// On narrow screens the editor and the preview take turns, switched at the top of the document.
+function setPane(pane) {
+  const body = document.body;
+  const preview = pane === 'preview';
+  if (body.classList.contains('show-preview') === preview) return;
+  const from = scrollRatio(preview ? els.editor : els.preview);
+  body.classList.toggle('show-preview', preview);
+  for (const b of els.paneSwitch.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.pane === pane));
+  if (!ui.editing) return;
+  if (preview) {
+    clearTimeout(previewTimer);
+    render();
+    setScrollRatio(els.preview, from);
+  } else {
+    setScrollRatio(els.editor, from);
+  }
+}
 
 function setEditorText(text) {
   const ed = els.editor;
@@ -1309,8 +1388,11 @@ async function save({ as = false } = {}) {
       toast('Write permission was not granted.');
       return false;
     }
-    if (handle === doc.handle && doc.diskChanged &&
-        !confirm('The file was changed on disk by another app. Overwrite it with your version?')) return false;
+    if (handle === doc.handle && doc.diskChanged && (await ask(`"${doc.name}" changed on disk`,
+      'Another app changed this file after you opened it. Overwrite it with your version?', [
+        { label: 'Overwrite', value: 'overwrite', danger: true },
+        { label: 'Cancel', value: 'cancel', focus: true },
+      ])) !== 'overwrite') return false;
     ui.saving = true;
     const writable = await handle.createWritable();
     await writable.write(text);
@@ -1501,11 +1583,30 @@ els.btnEdit.addEventListener('click', () => setEditing(!ui.editing));
 els.btnToc.addEventListener('click', toggleToc);
 els.btnBack.addEventListener('click', goBack);
 els.btnPdf.addEventListener('click', exportPdf);
-els.btnTheme.addEventListener('click', () => {
-  theme = THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length];
+function setTheme(next) {
+  theme = next;
   lsSet('mdv-theme', theme);
   themeChanged();
+}
+els.btnTheme.addEventListener('click', () => {
+  setTheme(THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length]);
   toast(`Theme: ${THEME_LABELS[theme]}`, 1200);
+});
+// Narrow screens fold the theme and PDF export into one menu, to leave room for bigger buttons.
+els.btnMore.addEventListener('click', () => {
+  if (popoverAnchor === els.btnMore) return closePopover();
+  const items = THEMES.map((t) => {
+    const item = menuItem([`Theme: ${THEME_LABELS[t]}`, ICONS[t], () => { closePopover(); setTheme(t); }]);
+    item.setAttribute('aria-checked', String(t === theme));
+    item.setAttribute('role', 'menuitemradio');
+    return item;
+  });
+  if (hasDoc()) items.push(document.createElement('hr'), menuItem(['Export to PDF', ICONS.pdf, () => { closePopover(); exportPdf(); }]));
+  openPopover(els.btnMore, items, 230);
+});
+els.paneSwitch.addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-pane]');
+  if (b) setPane(b.dataset.pane);
 });
 els.bannerClose.addEventListener('click', () => {
   if (ui.banner === 'folder') state.bannerDismissed = true;
@@ -1597,6 +1698,7 @@ document.addEventListener('pointerdown', (e) => {
 });
 
 window.addEventListener('keydown', (e) => {
+  if (els.dialog.open) return; // the question has to be answered first
   const mod = (e.ctrlKey || e.metaKey) && !e.altKey;
   // e.code, so shortcuts also work with the Greek keyboard layout.
   if (mod && e.code === 'KeyO') { e.preventDefault(); pickFile(); }
@@ -1687,6 +1789,8 @@ window.addEventListener('appinstalled', () => {
 async function boot() {
   applyTheme();
   applySavedWidths();
+  // Making it the default app for .md files is a Windows step; elsewhere the instructions don't apply.
+  els.wHowto.hidden = !/windows/i.test(navigator.userAgentData?.platform || navigator.userAgent);
   if (lsGet('mdv-toc') === 'closed') document.body.classList.add('toc-closed');
   syncTocButton();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
