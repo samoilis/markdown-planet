@@ -35,13 +35,9 @@
   </div>
   <div class="tb-right">
     <span id="live" class="live" title="The view updates automatically when the file changes on disk" hidden><i></i><span>Live</span></span>
-    <button class="btn doc-only" id="btn-save" title="Save (Ctrl+S)" hidden><svg viewBox="0 0 24 24"><path d="M5 4h11l3 3v12a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/></svg><span class="label">Save</span></button>
-    <button class="btn" id="btn-open" title="Open file (Ctrl+O)"><svg viewBox="0 0 24 24"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2h8.5A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/></svg><span class="label">Open</span></button>
-    <button class="icon-btn" id="btn-recent" title="Recent" aria-label="Recent" aria-haspopup="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></button>
-    <button class="btn doc-only" id="btn-edit" title="Edit (Ctrl+E)" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg><span class="label">Edit</span></button>
-    <button class="icon-btn wide-only" id="btn-theme" title="Theme" aria-label="Theme"></button>
-    <button class="icon-btn doc-only wide-only" id="btn-pdf" title="Export to PDF or print (Ctrl+P). In the dialog that opens, choose &quot;Save as PDF&quot;." aria-label="Export to PDF"><svg viewBox="0 0 24 24"><path d="M14 3H7a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7z"/><path d="M14 3v4h4M12 10.5v6.5M9.5 14.5 12 17l2.5-2.5"/></svg></button>
-    <button class="icon-btn narrow-only" id="btn-more" title="More" aria-label="More" aria-haspopup="true"><svg viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/></svg></button>
+    <a class="icon-btn" id="btn-github" href="https://github.com/samoilis/markdown-planet" target="_blank" rel="noopener" title="Source code on GitHub" aria-label="Source code on GitHub"><svg class="gh" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg></a>
+    <button class="icon-btn" id="btn-theme" title="Theme" aria-label="Theme"></button>
+    <button class="icon-btn" id="btn-menu" title="Menu" aria-label="Menu" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M12 5h.01M12 12h.01M12 19h.01" stroke-width="3"/></svg></button>
   </div>
  </div>
  <nav id="tabs" class="tabs" aria-label="Open files" hidden>

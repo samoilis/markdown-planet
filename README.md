@@ -17,7 +17,7 @@ A Progressive Web App (PWA) for viewing and editing local Markdown files. It ins
 - Editing with live preview (`Ctrl+E`) and saving to the same file (`Ctrl+S`). Each tab has its own undo history (`Ctrl+Z`, `Ctrl+Y`).
 - Drag to resize the sidebar and the text column: drag the right edge of the sidebar, or the bar to the right of the text, which always stays centered. Double-click restores the default width.
 - Images and links with relative paths, once access to the folder is granted.
-- PDF export (the **PDF** button or `Ctrl+P` → "Save as PDF"): selectable text, working links, always the light theme, `<details>` expanded, and the file name as the suggested name.
+- PDF export (**Export to PDF / Print** in the ⋮ menu, or `Ctrl+P` → "Save as PDF"): selectable text, working links, always the light theme, `<details>` expanded, and the file name as the suggested name.
 - PDF to Markdown conversion: a `.pdf` you open or drag into the window becomes a new, unsaved `.md` tab. The conversion runs in the browser with pdf.js, without uploading the file anywhere. It recognizes headings, paragraphs, lists, tables, code, bold, italics and links, and removes repeated headers, footers and page numbers. The installed app also appears in the Windows "Open with" menu for `.pdf` files. Scanned PDFs have no text and are not converted (there is no OCR), and images are skipped.
 - Table of contents, recent files, light and dark themes.
 - Works offline. All libraries are local (`public/vendor`) and the app makes no external requests.

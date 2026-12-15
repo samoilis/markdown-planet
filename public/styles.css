@@ -193,7 +193,7 @@ button { font: inherit; }
 .btn.danger:hover { background: color-mix(in srgb, var(--caution) 10%, var(--bg)); }
 .btn[aria-pressed="true"] { color: var(--accent); background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 35%, var(--border)); }
 .btn svg { width: 16px; height: 16px; }
-.narrow-only { display: none; }
+.icon-btn svg.gh { width: 17px; height: 17px; fill: currentColor; stroke: none; }
 
 .live { display: inline-flex; align-items: center; gap: 6px; padding: 0 8px; font-size: 12px; color: var(--text-soft); }
 .live i { width: 7px; height: 7px; border-radius: 50%; background: var(--tip); box-shadow: 0 0 0 3px color-mix(in srgb, var(--tip) 22%, transparent); }
@@ -491,6 +491,10 @@ kbd {
 .popover .empty-note { padding: 10px; font-size: 13px; color: var(--text-soft); }
 .popover .recent-item[aria-checked="true"], .popover .recent-item[aria-checked="true"] svg { color: var(--accent); }
 .popover .recent-item[aria-checked="true"] { background: var(--accent-soft); }
+.recent-item .keys { flex-shrink: 0; font-size: 12px; color: var(--text-soft); }
+.recent-item > svg { flex-shrink: 0; width: 16px; height: 16px; color: var(--text-soft); }
+.popover .menu-back .name { font-weight: 600; }
+.popover .recent-item:focus-visible { outline-offset: -2px; }
 
 /* A question that has to be answered, in place of the browser's confirm(). */
 .dialog {
@@ -650,7 +654,7 @@ kbd {
   .side-resizer, .col-resizer { display: none; }
   body:not(.toc-open) .sidebar { display: none; }
   main { padding: 24px 16px 96px; }
-  .doc-path, .btn .label, .live span { display: none; }
+  .doc-path, .live span { display: none; }
   .btn { padding: 0 9px; }
   .markdown-body .anchor { display: none; }
   /* Too narrow for two panes: the editor and the preview take turns. */
@@ -674,21 +678,17 @@ kbd {
   #editor { padding: 16px 16px 30vh; }
 }
 
-/* Phones: the tab already shows the file name, and the theme and PDF export move into the "More" menu. */
+/* Phones: the tab already shows the file name. */
 @media (max-width: 600px) {
-  .wide-only { display: none !important; }
-  .narrow-only { display: inline-grid; }
   :root.has-tabs .doc-title { display: none; }
   .tb-row { gap: 8px; }
   .tb-left, .tb-right { gap: 0; }
-  /* Without their labels, the bordered buttons would look like boxes among plain icons. */
-  .tb-row .btn:not([aria-pressed="true"]) { border-color: transparent; background: transparent; color: var(--text-soft); }
 }
 
 /* Touch: targets of at least 44px, and no controls that only appear on hover. */
 @media (pointer: coarse) {
   :root.has-tabs { --topbar: 88px; }
-  .icon-btn, .tb-row .btn { min-width: 44px; height: 44px; justify-content: center; }
+  .icon-btn { min-width: 44px; height: 44px; }
   .icon-btn.small { min-width: 36px; width: 36px; height: 36px; }
   .tabs { height: 40px; }
   .tab { height: 36px; }
@@ -702,7 +702,7 @@ kbd {
 }
 /* Keyboard shortcuts are only worth listing where there is a keyboard. */
 @media (hover: none), (pointer: coarse) {
-  .hints { display: none; }
+  .hints, .popover .keys { display: none; }
 }
 
 /* ---------- Print: just the document, always light ---------- */

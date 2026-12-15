@@ -7,8 +7,7 @@ import hljs from './vendor/highlight.min.js';
 const $ = (sel) => document.querySelector(sel);
 const els = {
   docName: $('#doc-name'), docPath: $('#doc-path'), docDirty: $('#doc-dirty'), live: $('#live'),
-  btnToc: $('#btn-toc'), btnBack: $('#btn-back'), btnSave: $('#btn-save'), btnOpen: $('#btn-open'),
-  btnRecent: $('#btn-recent'), btnEdit: $('#btn-edit'), btnTheme: $('#btn-theme'), btnPdf: $('#btn-pdf'), btnMore: $('#btn-more'),
+  btnToc: $('#btn-toc'), btnBack: $('#btn-back'), btnTheme: $('#btn-theme'), btnMenu: $('#btn-menu'),
   sidebar: $('#sidebar'), toc: $('#toc'), meta: $('#doc-meta'),
   tabs: $('#tabs'), tabList: $('#tab-list'), tabNew: $('#tab-new'),
   locked: $('#locked'), lockedName: $('#locked-name'), lockedOpen: $('#locked-open'), lockedClose: $('#locked-close'),
@@ -36,6 +35,13 @@ const ICONS = {
   check: svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
   file: svg('<path d="M14 3H7a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7z"/><path d="M14 3v4h4"/>'),
   plus: svg('<path d="M12 5v14M5 12h14"/>'),
+  folder: svg('<path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2h8.5A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/>'),
+  clock: svg('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'),
+  edit: svg('<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>'),
+  save: svg('<path d="M5 4h11l3 3v12a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/>'),
+  saveAs: svg('<path d="M13 3H7a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h5"/><path d="M13 3v4h4v4M15 18h6M18 15l3 3-3 3"/>'),
+  back: svg('<path d="M15 18l-6-6 6-6"/>'),
+  next: svg('<path d="M9 18l6-6-6-6"/>'),
   close: svg('<path d="M7 7l10 10M17 7L7 17"/>'),
   pdf: svg('<path d="M14 3H7a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7z"/><path d="M14 3v4h4M12 10.5v6.5M9.5 14.5 12 17l2.5-2.5"/>'),
   auto: svg('<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/>'),
@@ -491,7 +497,6 @@ function updateHeader() {
 function setDirty(dirty) {
   state.dirty = dirty;
   els.docDirty.hidden = !dirty;
-  els.btnSave.hidden = !(ui.editing || dirty);
   document.title = (dirty ? '● ' : '') + state.name;
   els.tabList.querySelector(`[data-id="${state.id}"]`)?.classList.toggle('unsaved', dirty);
 }
@@ -957,6 +962,14 @@ async function forget(handle) {
   await idb.set('recent', rest);
 }
 
+function recentItems(recent) {
+  return recent.map((r) => {
+    const li = document.createElement('li');
+    li.append(recentButton(r));
+    return li;
+  });
+}
+
 function recentButton(r) {
   const b = document.createElement('button');
   b.className = 'recent-item';
@@ -974,11 +987,7 @@ async function showWelcome() {
   els.welcome.hidden = false;
   const recent = await getRecent();
   els.wRecent.hidden = !recent.length;
-  els.wRecent.querySelector('ul').replaceChildren(...recent.map((r) => {
-    const li = document.createElement('li');
-    li.append(recentButton(r));
-    return li;
-  }));
+  els.wRecent.querySelector('ul').replaceChildren(...recentItems(recent));
 }
 
 // Each window remembers its tabs. A reload restores that window's own tabs;
@@ -1027,21 +1036,33 @@ async function restoreSession() {
   return active ?? restored[0];
 }
 
-// ---------- Popover (recent files, new tab menu) ----------
+// ---------- Popover (main menu, new tab menu) ----------
 let popoverAnchor = null;
-function menuItem([label, icon, fn]) {
+const IS_MAC = /mac/i.test(navigator.userAgentData?.platform || navigator.platform);
+// Shortcuts are written "Ctrl+Shift+S"; a Mac shows them as "⇧⌘S".
+function shortcut(keys) {
+  if (!IS_MAC) return keys;
+  const parts = keys.split('+');
+  const key = parts.pop();
+  const symbols = { Alt: '⌥', Shift: '⇧', Ctrl: '⌘' };
+  return Object.keys(symbols).filter((m) => parts.includes(m)).map((m) => symbols[m]).join('') + key;
+}
+function menuItem([label, icon, fn, keys]) {
   const b = document.createElement('button');
   b.className = 'recent-item';
+  b.setAttribute('role', 'menuitem');
   b.innerHTML = `<span class="name with-icon">${icon}<span></span></span>`;
   b.querySelector('.name span').textContent = label;
+  if (keys) b.append(Object.assign(document.createElement('span'), { className: 'keys', textContent: shortcut(keys) }));
   b.addEventListener('click', fn);
   return b;
 }
-const MENU_NEW = ['New file', ICONS.plus, () => newDocument()];
-const MENU_OPEN = ['Open file…', ICONS.file, () => { closePopover(); pickFile(); }];
+const MENU_NEW = ['New file', ICONS.plus, () => newDocument(), 'Alt+N'];
+const MENU_OPEN = ['Open file…', ICONS.folder, () => { closePopover(); pickFile(); }, 'Ctrl+O'];
 
 // Shows the popover under a button, aligned to whichever side of the window the button is on.
 function openPopover(anchor, nodes, width) {
+  if (popoverAnchor && popoverAnchor !== anchor) popoverAnchor.setAttribute('aria-expanded', 'false');
   els.popover.replaceChildren(...nodes);
   const r = anchor.getBoundingClientRect();
   const w = Math.min(width, innerWidth - 16);
@@ -1052,20 +1073,49 @@ function openPopover(anchor, nodes, width) {
   els.popover.style.left = onRight ? 'auto' : `${Math.max(8, Math.min(r.left, innerWidth - w - 8))}px`;
   els.popover.hidden = false;
   popoverAnchor = anchor;
+  anchor.setAttribute('aria-expanded', 'true');
 }
 
-async function toggleRecentPopover() {
-  if (popoverAnchor === els.btnRecent) return closePopover();
+// The ⋮ menu holds every action, so the top bar keeps only the theme and the GitHub link.
+function mainMenuItems() {
+  const run = (fn) => () => { closePopover(); fn(); };
+  const recent = menuItem(['Recent files', ICONS.clock, showRecentMenu]);
+  recent.setAttribute('aria-haspopup', 'menu');
+  recent.insertAdjacentHTML('beforeend', ICONS.next);
+  const items = [menuItem(MENU_NEW), menuItem(MENU_OPEN), recent];
+  if (hasDoc()) items.push(
+    document.createElement('hr'),
+    menuItem(ui.editing
+      ? ['Done editing', ICONS.check, run(() => setEditing(false)), 'Ctrl+E']
+      : ['Edit', ICONS.edit, run(() => setEditing(true)), 'Ctrl+E']),
+    menuItem(['Save', ICONS.save, run(() => save()), 'Ctrl+S']),
+    menuItem(['Save as…', ICONS.saveAs, run(() => save({ as: true })), 'Ctrl+Shift+S']),
+    menuItem(['Export to PDF / Print', ICONS.pdf, run(exportPdf), 'Ctrl+P']),
+  );
+  return items;
+}
+
+function showMainMenu() {
+  openPopover(els.btnMenu, mainMenuItems(), 270);
+  els.popover.querySelector('button').focus();
+}
+
+function toggleMainMenu() {
+  if (popoverAnchor === els.btnMenu) return closePopover();
+  showMainMenu();
+}
+
+// Recent files open inside the menu, with a way back to it.
+async function showRecentMenu() {
   const recent = await getRecent();
-  const ul = document.createElement('ul');
-  for (const r of recent) {
-    const li = document.createElement('li');
-    li.append(recentButton(r));
-    ul.append(li);
-  }
-  const head = recent.length ? [ul, document.createElement('hr')]
-    : [Object.assign(document.createElement('div'), { className: 'empty-note', textContent: 'No recent files.' })];
-  openPopover(els.btnRecent, [...head, menuItem(MENU_OPEN), menuItem(MENU_NEW)], 340);
+  if (popoverAnchor !== els.btnMenu) return; // closed while the list was loading
+  const back = menuItem(['Recent files', ICONS.back, showMainMenu]);
+  back.classList.add('menu-back');
+  const list = recent.length ? Object.assign(document.createElement('ul'), { role: 'none' })
+    : Object.assign(document.createElement('div'), { className: 'empty-note', textContent: 'No recent files.' });
+  if (recent.length) list.append(...recentItems(recent));
+  openPopover(els.btnMenu, [back, document.createElement('hr'), list], 320);
+  (list.querySelector('button') ?? back).focus();
 }
 
 function toggleNewTabMenu() {
@@ -1075,9 +1125,21 @@ function toggleNewTabMenu() {
 }
 
 function closePopover() {
+  popoverAnchor?.setAttribute('aria-expanded', 'false');
   els.popover.hidden = true;
   popoverAnchor = null;
 }
+
+// Arrow keys move between the items of an open menu.
+els.popover.addEventListener('keydown', (e) => {
+  if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return;
+  const items = [...els.popover.querySelectorAll('button')];
+  if (!items.length) return;
+  e.preventDefault();
+  const i = items.indexOf(document.activeElement);
+  const next = e.key === 'Home' ? 0 : e.key === 'End' ? items.length - 1 : i + (e.key === 'ArrowDown' ? 1 : -1);
+  items[(next + items.length) % items.length].focus();
+});
 
 // ---------- Live reload ----------
 function showConflictBanner() {
@@ -1156,10 +1218,6 @@ function setEditing(on) {
   const fromRatio = scrollRatio(ui.editing ? els.preview : document.scrollingElement);
   ui.editing = on;
   body.classList.toggle('editing', on);
-  els.btnEdit.setAttribute('aria-pressed', String(on));
-  els.btnEdit.querySelector('.label').textContent = on ? 'Done' : 'Edit';
-  els.btnEdit.title = on ? 'Back to reading (Ctrl+E)' : 'Edit (Ctrl+E)';
-  els.btnSave.hidden = !(on || state.dirty);
   setPane('editor');
   // Give the editor room: hide the outline while editing, restore it afterwards.
   if (on) {
@@ -1576,33 +1634,14 @@ function applySavedWidths() {
 }
 
 // ---------- Events ----------
-els.btnOpen.addEventListener('click', pickFile);
-els.btnRecent.addEventListener('click', toggleRecentPopover);
-els.btnSave.addEventListener('click', () => save());
-els.btnEdit.addEventListener('click', () => setEditing(!ui.editing));
+els.btnMenu.addEventListener('click', toggleMainMenu);
 els.btnToc.addEventListener('click', toggleToc);
 els.btnBack.addEventListener('click', goBack);
-els.btnPdf.addEventListener('click', exportPdf);
-function setTheme(next) {
-  theme = next;
+els.btnTheme.addEventListener('click', () => {
+  theme = THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length];
   lsSet('mdp-theme', theme);
   themeChanged();
-}
-els.btnTheme.addEventListener('click', () => {
-  setTheme(THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length]);
   toast(`Theme: ${THEME_LABELS[theme]}`, 1200);
-});
-// Narrow screens fold the theme and PDF export into one menu, to leave room for bigger buttons.
-els.btnMore.addEventListener('click', () => {
-  if (popoverAnchor === els.btnMore) return closePopover();
-  const items = THEMES.map((t) => {
-    const item = menuItem([`Theme: ${THEME_LABELS[t]}`, ICONS[t], () => { closePopover(); setTheme(t); }]);
-    item.setAttribute('aria-checked', String(t === theme));
-    item.setAttribute('role', 'menuitemradio');
-    return item;
-  });
-  if (hasDoc()) items.push(document.createElement('hr'), menuItem(['Export to PDF', ICONS.pdf, () => { closePopover(); exportPdf(); }]));
-  openPopover(els.btnMore, items, 230);
 });
 els.paneSwitch.addEventListener('click', (e) => {
   const b = e.target.closest('button[data-pane]');
@@ -1716,6 +1755,8 @@ window.addEventListener('keydown', (e) => {
     stepTab(e.key === 'PageDown' ? 1 : -1);
   }
   else if (e.key === 'Escape') {
+    // Focus goes back to the button that opened the menu.
+    if (els.popover.contains(document.activeElement)) popoverAnchor?.focus();
     closePopover();
     document.body.classList.remove('toc-open');
     syncTocButton();
