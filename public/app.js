@@ -12,7 +12,7 @@ const els = {
   tabs: $('#tabs'), tabList: $('#tab-list'), tabNew: $('#tab-new'),
   locked: $('#locked'), lockedName: $('#locked-name'), lockedOpen: $('#locked-open'), lockedClose: $('#locked-close'),
   banner: $('#banner'), bannerText: $('#banner-text'), bannerActions: $('#banner-actions'), bannerClose: $('#banner-close'),
-  welcome: $('#welcome'), wRecent: $('#w-recent'), wInstall: $('#w-install'), wHowto: $('#w-howto'),
+  welcome: $('#welcome'), wRecent: $('#w-recent'), wInstall: $('#w-install'), wHowto: $('#w-howto'), wHowtoMac: $('#w-howto-mac'),
   doc: $('#doc'), paneSwitch: $('#pane-switch'), editor: $('#editor'), preview: $('#preview'), content: $('#content'),
   column: $('#column'), sideResizer: $('#sidebar-resizer'), colResizer: $('#column-resizer'),
   drop: $('#drop'), popover: $('#recent-pop'), toast: $('#toast'), fileInput: $('#file-input'),
@@ -28,6 +28,8 @@ const isPdf = (f) => /\.pdf$/i.test(f.name) || f.type === 'application/pdf';
 const isRelative = (url) => !!url && !/^([a-z][a-z0-9+.-]*:|\/\/|#)/i.test(url.trim());
 const esc = (s) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const hasDoc = () => state.loaded;
+// iPads also report "MacIntel"; they are told apart by their touch screen where it matters.
+const IS_MAC = /mac/i.test(navigator.userAgentData?.platform || navigator.platform);
 
 const svg = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const ICONS = {
@@ -809,7 +811,7 @@ function renderTabs() {
     el.tabIndex = 0;
     el.title = t.dir ? [t.dir.handle.name, ...t.dir.parts, t.name].join(' / ') : t.name;
     el.innerHTML = '<span class="tab-name"></span><i class="tab-dot"></i>' +
-      `<button type="button" class="tab-close" tabindex="-1" aria-label="Close tab" title="Close tab (Alt+W)">${ICONS.close}</button>`;
+      `<button type="button" class="tab-close" tabindex="-1" aria-label="Close tab" title="Close tab (${shortcut('Alt+W')})">${ICONS.close}</button>`;
     el.querySelector('.tab-name').textContent = t.name;
     return el;
   }));
@@ -1038,7 +1040,6 @@ async function restoreSession() {
 
 // ---------- Popover (main menu, new tab menu) ----------
 let popoverAnchor = null;
-const IS_MAC = /mac/i.test(navigator.userAgentData?.platform || navigator.platform);
 // Shortcuts are written "Ctrl+Shift+S"; a Mac shows them as "⇧⌘S".
 function shortcut(keys) {
   if (!IS_MAC) return keys;
@@ -1747,7 +1748,11 @@ window.addEventListener('keydown', (e) => {
   else if (mod && !e.shiftKey && e.code === 'KeyP' && hasDoc()) { e.preventDefault(); exportPdf(); }
   else if (e.key === 'F5' || (mod && e.code === 'KeyR')) {
     if (state.handle) { e.preventDefault(); reloadFromDisk(); }
-  } else if (e.altKey && e.key === 'ArrowLeft' && state.history.length) { e.preventDefault(); goBack(); }
+  } else if (e.altKey && e.key === 'ArrowLeft' && state.history.length && !(IS_MAC && e.target === els.editor)) {
+    // On a Mac, ⌥← in the editor moves the cursor by a word, so it doesn't go back there.
+    e.preventDefault();
+    goBack();
+  }
   else if (e.altKey && !e.ctrlKey && !e.metaKey && e.code === 'KeyN') { e.preventDefault(); newDocument(); }
   else if (e.altKey && !e.ctrlKey && !e.metaKey && e.code === 'KeyW' && tabs.length) { e.preventDefault(); closeTab(state); }
   else if (e.altKey && !e.ctrlKey && !e.metaKey && (e.key === 'PageDown' || e.key === 'PageUp')) {
@@ -1826,12 +1831,23 @@ window.addEventListener('appinstalled', () => {
   toast('App installed');
 });
 
+// On a Mac, shortcuts read ⌘ and ⌥ rather than Ctrl and Alt, and ⌘R reloads in place of F5.
+function useMacKeys() {
+  for (const el of document.querySelectorAll('[title]')) el.title = el.title.replace(/(?:(?:Ctrl|Alt|Shift)\+)+[^\s)]+/g, shortcut);
+  for (const k of document.querySelectorAll('.hints kbd')) {
+    if (k.textContent === 'F5') k.outerHTML = '<kbd>⌘</kbd> <kbd>R</kbd>';
+    else k.textContent = { Ctrl: '⌘', Alt: '⌥' }[k.textContent] ?? k.textContent;
+  }
+}
+
 // ---------- Boot ----------
 async function boot() {
   applyTheme();
   applySavedWidths();
-  // Making it the default app for .md files is a Windows step; elsewhere the instructions don't apply.
+  // How to make it the default app for .md files, on the systems where the steps are known.
   els.wHowto.hidden = !/windows/i.test(navigator.userAgentData?.platform || navigator.userAgent);
+  els.wHowtoMac.hidden = !IS_MAC || navigator.maxTouchPoints > 1;
+  if (IS_MAC) useMacKeys();
   if (lsGet('mdp-toc') === 'closed') document.body.classList.add('toc-closed');
   syncTocButton();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

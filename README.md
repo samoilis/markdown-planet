@@ -1,6 +1,6 @@
 # Markdown Planet
 
-A Progressive Web App (PWA) for viewing and editing local Markdown files. It installs from Edge or Chrome and registers with Windows as an app for `.md` files, so it can become their default.
+A Progressive Web App (PWA) for viewing and editing local Markdown files. It installs from Chrome or Edge on Windows, macOS and Linux and registers with the system as an app for `.md` files, so it can become their default.
 
 **Try it at [markdown-planet.com](https://markdown-planet.com).** It runs in the browser with nothing to sign up for, and your files never leave your computer.
 
@@ -44,6 +44,8 @@ A Progressive Web App (PWA) for viewing and editing local Markdown files. It ins
 | `Alt+PageDown`, `Alt+PageUp` | Next, previous tab |
 | `Ctrl+click` on a local link | Open in a new tab |
 
+On a Mac, use `⌘` in place of `Ctrl` and `⌥` (Option) in place of `Alt`; `⌘R` reloads from disk.
+
 ## Development
 
 The app is static files in `public/`, with no build step. Cloudflare Workers serves them as static assets at the root of https://markdown-planet.com, and only there: there is no workers.dev address, since every address would be a separate app to the browser, with its own installation, file permissions and saved tabs.
@@ -57,10 +59,15 @@ Every push to `main` deploys automatically through Cloudflare Workers Builds (`n
 
 The service worker (`public/sw.js`) fetches files from the network first and uses the cache only when offline or when the network takes longer than 3 seconds. This way installed apps pick up each deploy the next time they open, without mixing file versions. If the `SHELL` list changes, change `CACHE` too, so the cache is refilled.
 
-## Setting it as the default on Windows
+## Setting it as the default app
 
-1. Open https://markdown-planet.com in Edge or Chrome and install the app.
-2. Right-click a `.md` file → **Open with** → **Choose another app** → **Markdown Planet** → **Always**.
+First open https://markdown-planet.com in Chrome or Edge and install the app. Then:
+
+- **Windows**: right-click a `.md` file → **Open with** → **Choose another app** → **Markdown Planet** → **Always**.
+- **Mac**: select a `.md` file in Finder → **File** → **Get Info** (`⌘I`) → under **Open with**, pick **Markdown Planet** → **Change All…**. Install it from Chrome or Edge: apps added to the Dock from Safari can't open files.
+- **Linux**: open the **Open With** dialog of a `.md` file in the file manager, pick **Markdown Planet** and make it the default.
+
+The first time a file opens this way, the browser asks whether the app may open files. Allow it and check the box to remember the choice.
 
 ## Feedback
 
