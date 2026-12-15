@@ -143,6 +143,17 @@
   <p id="dialog-text"></p>
   <div id="dialog-actions" class="dialog-actions"></div>
 </dialog>
+<dialog id="install-dialog" class="dialog install" aria-labelledby="install-title" aria-describedby="install-text">
+  <img src="icons/icon.svg" alt="" width="56" height="56">
+  <h2 id="install-title">Install Markdown Planet</h2>
+  <p id="install-text"></p>
+  <ol id="install-steps" class="install-steps" hidden></ol>
+  <p id="install-note" class="install-note" hidden></p>
+  <div class="dialog-actions">
+    <button type="button" class="btn" id="install-later">Not now</button>
+    <button type="button" class="btn primary" id="install-go">Install</button>
+  </div>
+</dialog>
 <input type="file" id="file-input" accept=".md,.markdown,.mdown,.mkd,.mkdn,.mdwn,.txt,.pdf,text/markdown,application/pdf" multiple hidden>
 </body>
 </html>

@@ -18,6 +18,8 @@ const els = {
   drop: $('#drop'), popover: $('#recent-pop'), toast: $('#toast'), fileInput: $('#file-input'),
   themeColor: $('#theme-color'),
   dialog: $('#dialog'), dialogTitle: $('#dialog-title'), dialogText: $('#dialog-text'), dialogActions: $('#dialog-actions'),
+  install: $('#install-dialog'), installText: $('#install-text'), installSteps: $('#install-steps'), installNote: $('#install-note'),
+  installGo: $('#install-go'), installLater: $('#install-later'),
 };
 
 const MD_EXT = /\.(md|markdown|mdown|mkd|mkdn|mdwn|txt)$/i;
@@ -49,6 +51,8 @@ const ICONS = {
   auto: svg('<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/>'),
   light: svg('<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/>'),
   dark: svg('<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>'),
+  install: svg('<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/>'),
+  share: svg('<path d="M12 3.5v11M8 7.5l4-4 4 4M8.5 10H6.5a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1h-2"/>'),
 };
 const ALERTS = {
   note: ['Note', '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5h.01"/>'],
@@ -1093,6 +1097,7 @@ function mainMenuItems() {
     menuItem(['Save as…', ICONS.saveAs, run(() => save({ as: true })), 'Ctrl+Shift+S']),
     menuItem(['Export to PDF / Print', ICONS.pdf, run(exportPdf), 'Ctrl+P']),
   );
+  if (canInstall()) items.push(document.createElement('hr'), menuItem(['Install app', ICONS.install, run(installApp)]));
   return items;
 }
 
@@ -1738,7 +1743,7 @@ document.addEventListener('pointerdown', (e) => {
 });
 
 window.addEventListener('keydown', (e) => {
-  if (els.dialog.open) return; // the question has to be answered first
+  if (document.querySelector('dialog[open]')) return; // the question has to be answered first
   const mod = (e.ctrlKey || e.metaKey) && !e.altKey;
   // e.code, so shortcuts also work with the Greek keyboard layout.
   if (mod && e.code === 'KeyO') { e.preventDefault(); pickFile(); }
@@ -1812,23 +1817,103 @@ window.addEventListener('drop', async (e) => {
 setInterval(() => checkForChanges(), 1000);
 document.addEventListener('visibilitychange', () => checkForChanges());
 
-// Install prompt.
+// ---------- Install ----------
+// Chrome, Edge and Samsung Internet install the app with a prompt of their own. Elsewhere it is
+// installed from the browser's menu, so the steps are shown: Safari on iPhone, iPad and Mac, Firefox on Android.
+// The offer comes once by itself; "Not now" keeps it away for 30 days. The ⋮ menu has it while it can be installed.
+const UA = navigator.userAgent;
+const IS_IOS = /iPhone|iPad|iPod/.test(UA) || (IS_MAC && navigator.maxTouchPoints > 1);
+const IS_MOBILE = IS_IOS || /Android/.test(UA);
+// The installed app runs in a window of its own; in a browser tab the display mode is "browser".
+const IS_APP = navigator.standalone === true || !matchMedia('(display-mode: browser)').matches;
+const INSTALL_LATER = 30 * 24 * 3600 * 1000;
 let installPrompt = null;
+let installOffered = false;
+
+function installSteps() {
+  if (IS_APP) return null;
+  if (IS_IOS) return {
+    text: 'Add it to your Home Screen: it opens full screen, like an app, and works offline.',
+    steps: [
+      `Tap <b>Share</b> ${ICONS.share}. If you don't see it, tap <b>•••</b> next to the address bar first.`,
+      'Scroll down and tap <b>Add to Home Screen</b>.',
+      'Tap <b>Add</b>.',
+    ],
+  };
+  if (/Android/.test(UA) && /Firefox\//.test(UA)) return {
+    text: 'Add it to your home screen: it opens full screen, like an app, and works offline.',
+    steps: ['Open the browser menu <b>⋮</b>.', 'Tap <b>Install</b> (on some versions, <b>Add app to Home screen</b>).'],
+  };
+  // Safari 17 and later on a Mac adds web apps to the Dock.
+  const safari = /Version\/(\d+)[\d.]* Safari/.exec(UA);
+  if (IS_MAC && safari && +safari[1] >= 17 && !/Chrome|Chromium|Edg|OPR|Firefox/.test(UA)) return {
+    text: 'Add it to the Dock: it opens in a window of its own and works offline.',
+    steps: ['In the menu bar, choose <b>File</b> → <b>Add to Dock…</b>', 'Click <b>Add</b>.'],
+    note: "Apps added from Safari can't open .md files from Finder. To open them with a double-click, install the app from Chrome or Edge.",
+  };
+  return null;
+}
+
+const canInstall = () => !!installPrompt || !!installSteps();
+const syncInstall = () => { els.wInstall.hidden = !canInstall(); };
+
+function showInstall() {
+  const d = els.install;
+  const manual = installPrompt ? null : installSteps();
+  if (d.open || (!installPrompt && !manual)) return;
+  closePopover();
+  els.installText.textContent = manual?.text ?? (IS_MOBILE
+    ? 'Add it to your home screen: it opens full screen, like an app, and works offline.'
+    : 'Use it as an app: it opens .md files with a double-click, in a window of its own, and works offline.');
+  els.installSteps.innerHTML = manual ? manual.steps.map((s) => `<li>${s}</li>`).join('') : '';
+  els.installSteps.hidden = !manual;
+  els.installNote.textContent = manual?.note ?? '';
+  els.installNote.hidden = !manual?.note;
+  els.installGo.hidden = !!manual;
+  els.installLater.textContent = manual ? 'Got it' : 'Not now';
+  els.installLater.classList.toggle('primary', !!manual);
+  d.returnValue = '';
+  d.showModal();
+  (manual ? els.installLater : els.installGo).focus();
+}
+
+// The browser's own prompt where there is one (it asks again itself), the steps elsewhere.
+async function installApp() {
+  const p = installPrompt;
+  if (!p) return showInstall();
+  installPrompt = null; // a prompt can be shown only once
+  syncInstall();
+  p.prompt();
+  const { outcome } = await p.userChoice;
+  if (outcome !== 'accepted') lsSet('mdp-install-later', String(Date.now()));
+}
+
+// Offered by itself once per visit, a moment after the app has opened, unless put off lately.
+function offerInstall() {
+  if (installOffered || !canInstall()) return;
+  if (Date.now() - Number(lsGet('mdp-install-later') || 0) < INSTALL_LATER) return;
+  installOffered = true;
+  setTimeout(() => { if (!document.querySelector('dialog[open]')) showInstall(); }, 1500);
+}
+
 window.addEventListener('beforeinstallprompt', (e) => {
-  e.preventDefault();
+  e.preventDefault(); // our own offer, in place of the browser's banner
   installPrompt = e;
-  els.wInstall.hidden = false;
-});
-els.wInstall.addEventListener('click', async () => {
-  if (!installPrompt) return;
-  installPrompt.prompt();
-  await installPrompt.userChoice;
-  installPrompt = null;
-  els.wInstall.hidden = true;
+  syncInstall();
+  offerInstall();
 });
 window.addEventListener('appinstalled', () => {
-  els.wInstall.hidden = true;
+  installPrompt = null;
+  if (els.install.open) els.install.close('installed');
+  syncInstall();
   toast('App installed');
+});
+els.wInstall.addEventListener('click', installApp);
+els.installGo.addEventListener('click', () => { els.install.close('install'); installApp(); });
+els.installLater.addEventListener('click', () => els.install.close('later'));
+// "Not now", "Got it" or Escape: not again by itself for a while.
+els.install.addEventListener('close', () => {
+  if (!['install', 'installed'].includes(els.install.returnValue)) lsSet('mdp-install-later', String(Date.now()));
 });
 
 // On a Mac, shortcuts read ⌘ and ⌥ rather than Ctrl and Alt, and ⌘R reloads in place of F5.
@@ -1871,6 +1956,8 @@ async function boot() {
   const [last] = await Promise.all([restoring, new Promise((r) => setTimeout(r, 60))]);
   if (last && !launched && state === NO_TAB) await activate(last, { prompt: false });
   if (!tabs.length) showEmpty();
+  syncInstall();
+  offerInstall();
 }
 
 boot();

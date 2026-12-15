@@ -511,6 +511,25 @@ kbd {
 .dialog p { margin: 0 0 20px; font-size: 14px; color: var(--text-soft); }
 .dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .dialog-actions .btn { height: 36px; padding: 0 16px; font-size: 14px; }
+
+/* The offer to install the app, or the steps where the browser's own menu installs it. */
+.dialog.install { width: min(400px, calc(100vw - 32px)); padding: 24px 22px 18px; text-align: center; }
+.install > img { display: block; margin: 0 auto 12px; }
+.install h2 { font-size: 18px; }
+.install p { margin-bottom: 18px; }
+.install-steps {
+  margin: 0 0 18px;
+  padding: 12px 14px 12px 34px;
+  border-radius: 10px;
+  background: var(--bg-soft);
+  font-size: 14px;
+  line-height: 1.5;
+  text-align: left;
+}
+.install-steps li + li { margin-top: 6px; }
+.install-steps svg { width: 17px; height: 17px; vertical-align: -3px; fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.install .install-note { margin-top: -6px; font-size: 13px; text-align: left; }
+.install .dialog-actions .btn { flex: 1; justify-content: center; }
 .popover hr { margin: 6px 4px; border: 0; border-top: 1px solid var(--border); }
 .toast {
   position: fixed;

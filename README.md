@@ -21,6 +21,7 @@ A Progressive Web App (PWA) for viewing and editing local Markdown files. It ins
 - PDF to Markdown conversion: a `.pdf` you open or drag into the window becomes a new, unsaved `.md` tab. The conversion runs in the browser with pdf.js, without uploading the file anywhere. It recognizes headings, paragraphs, lists, tables, code, bold, italics and links, and removes repeated headers, footers and page numbers. The installed app also appears in the Windows "Open with" menu for `.pdf` files. Scanned PDFs have no text and are not converted (there is no OCR), and images are skipped.
 - Table of contents, recent files, light and dark themes.
 - Works offline. All libraries are local (`public/vendor`) and the app makes no external requests.
+- Install offer: in a browser tab, the app offers to install itself once, a moment after it opens. Chrome, Edge and Samsung Internet (desktop and Android) show their own install prompt. Safari on iPhone, iPad and Mac, and Firefox on Android, get the steps for their menu. **Not now** keeps the offer away for 30 days. **Install app** in the ⋮ menu stays there, in browsers that can install it.
 
 <p align="center">
   <img src="docs/resize-text-width.gif" width="100%" alt="Dragging the line to the right of the text makes the text column narrower and then wider, and the text reflows as it moves">
