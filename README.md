@@ -58,7 +58,7 @@ npm run dev      # http://localhost:8787
 
 Every push to `main` deploys automatically through Cloudflare Workers Builds (`npx wrangler deploy`). The build history is in the dashboard: Worker → **Deployments** → **View build history**. To deploy manually, run `npm run deploy` while signed in to the account set by `account_id` in `wrangler.jsonc` (Aroundweb LLC, which also holds the `markdown-planet.com` zone).
 
-The service worker (`public/sw.js`) fetches files from the network first and uses the cache only when offline or when the network takes longer than 3 seconds. This way installed apps pick up each deploy the next time they open, without mixing file versions. If the `SHELL` list changes, change `CACHE` too, so the cache is refilled.
+The service worker (`public/sw.js`) fetches files from the network first and uses the cache only when offline or when the network takes longer than 3 seconds. This way installed apps pick up each deploy the next time they open, without mixing file versions. A window that is already open notices a deploy by itself: it compares the app's files with the ones it started with (at most once a minute when you return to it, and every 15 minutes) and shows a message with a **Refresh** button when they differ. If the `SHELL` list changes, change `CACHE` too, so the cache is refilled.
 
 ## Setting it as the default app
 

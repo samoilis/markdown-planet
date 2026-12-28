@@ -569,6 +569,24 @@ kbd {
   transition: opacity .18s, transform .18s;
   pointer-events: none;
 }
+/* ---------- New version message: floats under the top bar until answered ---------- */
+.update {
+  position: fixed;
+  top: calc(var(--topbar) + 10px);
+  left: 50%;
+  z-index: 28;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100vw - 16px);
+  padding: 6px 6px 6px 14px;
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border));
+  border-radius: 10px;
+  background: var(--bg-chrome);
+  box-shadow: var(--shadow);
+  font-size: 13.5px;
+  transform: translateX(-50%);
+}
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
 /* ---------- Rendered markdown ---------- */
@@ -760,7 +778,7 @@ kbd {
     --note: #0969da; --tip: #1a7f37; --important: #8250df; --warning: #9a6700; --caution: #cf222e;
   }
   @page { margin: 16mm 15mm 18mm; }
-  .topbar, .sidebar, .banner, .copy-btn, .anchor, .toast, .welcome, .editor-pane, .pane-switch, .doc-tools, .popover, .drop, .dialog,
+  .topbar, .sidebar, .banner, .copy-btn, .anchor, .toast, .welcome, .editor-pane, .pane-switch, .doc-tools, .update, .popover, .drop, .dialog,
   .markdown-body details.frontmatter, .mermaid-loading, .side-resizer, .col-resizer { display: none !important; }
   .column { max-width: none; min-height: 0; }
   main, body.editing main { display: block; height: auto; padding: 0; }

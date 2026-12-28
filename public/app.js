@@ -16,7 +16,7 @@ const els = {
   doc: $('#doc'), docTools: $('#doc-tools'), dtEdit: $('#dt-edit'), dtSave: $('#dt-save'), dtPrint: $('#dt-print'), paneSwitch: $('#pane-switch'), editor: $('#editor'), preview: $('#preview'), content: $('#content'),
   column: $('#column'), sideResizer: $('#sidebar-resizer'), colResizer: $('#column-resizer'),
   drop: $('#drop'), popover: $('#recent-pop'), toast: $('#toast'), fileInput: $('#file-input'),
-  themeColor: $('#theme-color'),
+  themeColor: $('#theme-color'), update: $('#update'), updateGo: $('#update-go'), updateClose: $('#update-close'),
   dialog: $('#dialog'), dialogTitle: $('#dialog-title'), dialogText: $('#dialog-text'), dialogActions: $('#dialog-actions'),
   install: $('#install-dialog'), installText: $('#install-text'), installSteps: $('#install-steps'), installNote: $('#install-note'),
   installGo: $('#install-go'), installLater: $('#install-later'),
@@ -1934,6 +1934,49 @@ els.install.addEventListener('close', () => {
   if (!['install', 'installed'].includes(els.install.returnValue)) lsSet('mdp-install-later', String(Date.now()));
 });
 
+// ---------- New version ----------
+// There is no build step and so no version number: the version of the app is the content of
+// its own files. The files are read once at the start and again from time to time; when they
+// differ, a deploy has happened since this window opened, and a message offers to reload.
+const VERSION_FILES = ['./', 'app.js', 'styles.css', 'pdf-import.js', 'sw.js'];
+const VERSION_CHECK_EVERY = 15 * 60_000; // while the window stays open
+const VERSION_CHECK_GAP = 60_000; // returning to the window checks too, but not more often than this
+let versionAtStart = null;
+let versionSkipped = null; // the version whose message was closed with "Not now"
+let versionSeen = null;
+let versionCheckedAt = 0;
+
+async function appVersion() {
+  const hashes = await Promise.all(VERSION_FILES.map(async (file) => {
+    const response = await fetch(file, { cache: 'no-cache' });
+    if (!response.ok) throw new Error(`${file}: ${response.status}`);
+    const digest = await crypto.subtle.digest('SHA-256', await response.arrayBuffer());
+    return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
+  }));
+  return hashes.join('-');
+}
+
+async function checkForUpdate() {
+  if (document.hidden || !navigator.onLine || Date.now() - versionCheckedAt < VERSION_CHECK_GAP) return;
+  versionCheckedAt = Date.now();
+  try {
+    versionSeen = await appVersion();
+  } catch {
+    return; // offline or mid-deploy: the next check will tell
+  }
+  versionAtStart ??= versionSeen;
+  els.update.hidden = versionSeen === versionAtStart || versionSeen === versionSkipped;
+}
+
+els.updateGo.addEventListener('click', () => location.reload()); // unsaved changes make the browser ask first
+els.updateClose.addEventListener('click', () => {
+  versionSkipped = versionSeen;
+  els.update.hidden = true;
+});
+document.addEventListener('visibilitychange', checkForUpdate);
+window.addEventListener('online', checkForUpdate);
+setInterval(checkForUpdate, VERSION_CHECK_EVERY);
+
 // On a Mac, shortcuts read ⌘ and ⌥ rather than Ctrl and Alt, and ⌘R reloads in place of F5.
 function useMacKeys() {
   for (const el of document.querySelectorAll('[title]')) el.title = el.title.replace(/(?:(?:Ctrl|Alt|Shift)\+)+[^\s)]+/g, shortcut);
@@ -1954,6 +1997,7 @@ async function boot() {
   if (lsGet('mdp-toc') === 'closed') document.body.classList.add('toc-closed');
   syncTocButton();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  checkForUpdate();
 
   // The tabs of last time come back on every start. Files the app is launched with
   // (a double-click, "Open with") open next to them, and the first of those is shown.
