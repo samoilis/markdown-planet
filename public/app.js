@@ -13,7 +13,7 @@ const els = {
   locked: $('#locked'), lockedName: $('#locked-name'), lockedOpen: $('#locked-open'), lockedClose: $('#locked-close'),
   banner: $('#banner'), bannerText: $('#banner-text'), bannerActions: $('#banner-actions'), bannerClose: $('#banner-close'),
   welcome: $('#welcome'), wRecent: $('#w-recent'), wInstall: $('#w-install'), wHowto: $('#w-howto'), wHowtoMac: $('#w-howto-mac'),
-  doc: $('#doc'), paneSwitch: $('#pane-switch'), editor: $('#editor'), preview: $('#preview'), content: $('#content'),
+  doc: $('#doc'), docTools: $('#doc-tools'), dtEdit: $('#dt-edit'), dtSave: $('#dt-save'), dtPrint: $('#dt-print'), paneSwitch: $('#pane-switch'), editor: $('#editor'), preview: $('#preview'), content: $('#content'),
   column: $('#column'), sideResizer: $('#sidebar-resizer'), colResizer: $('#column-resizer'),
   drop: $('#drop'), popover: $('#recent-pop'), toast: $('#toast'), fileInput: $('#file-input'),
   themeColor: $('#theme-color'),
@@ -1238,7 +1238,17 @@ function setEditing(on) {
     setScrollRatio(document.scrollingElement, fromRatio);
   }
   syncTocButton();
+  syncDocTools();
   updateSpy();
+}
+
+// The small toolbar that appears over the document: its first button follows the edit state.
+function syncDocTools() {
+  const label = ui.editing ? 'Done editing' : 'Edit';
+  els.dtEdit.innerHTML = ui.editing ? ICONS.check : ICONS.edit;
+  els.dtEdit.title = `${label} (${shortcut('Ctrl+E')})`;
+  els.dtEdit.setAttribute('aria-label', label);
+  els.dtEdit.setAttribute('aria-pressed', String(ui.editing));
 }
 
 const scrollRatio = (el) => el.scrollTop / Math.max(1, el.scrollHeight - el.clientHeight);
@@ -1653,6 +1663,14 @@ els.paneSwitch.addEventListener('click', (e) => {
   const b = e.target.closest('button[data-pane]');
   if (b) setPane(b.dataset.pane);
 });
+els.dtSave.innerHTML = ICONS.save;
+els.dtPrint.innerHTML = ICONS.pdf;
+syncDocTools();
+// Clicking the toolbar must not take the caret out of the editor.
+els.docTools.addEventListener('mousedown', (e) => e.preventDefault());
+els.dtEdit.addEventListener('click', () => setEditing(!ui.editing));
+els.dtSave.addEventListener('click', (e) => save({ as: e.ctrlKey || e.metaKey }));
+els.dtPrint.addEventListener('click', exportPdf);
 els.bannerClose.addEventListener('click', () => {
   if (ui.banner === 'folder') state.bannerDismissed = true;
   hideBanner();

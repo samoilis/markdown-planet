@@ -351,6 +351,28 @@ body.editing .col-resizer { display: none; }
 body.editing .column { min-height: 0; }
 body.resizing { cursor: col-resize; user-select: none; }
 
+/* ---------- Document toolbar: appears at the top right while the pointer is over the document ---------- */
+/* A sticky line of no height, so the bar takes no room and stays in view while the page scrolls. */
+.doc-tools { position: sticky; top: calc(var(--topbar) + 40px); z-index: 6; height: 0; }
+.doc-tools-bar {
+  position: absolute;
+  right: 0;
+  bottom: 4px; /* sits in the padding above the text */
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-chrome);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, .08);
+  opacity: 0;
+  transition: opacity .12s;
+}
+main:hover .doc-tools-bar, .doc-tools-bar:focus-within { opacity: 1; }
+body.editing .doc { position: relative; }
+body.editing .doc-tools { position: absolute; top: 6px; right: 20px; }
+body.editing .doc-tools-bar { top: 0; bottom: auto; }
+
 /* ---------- Edit mode: editor + live preview side by side ---------- */
 .editor-pane, .pane-switch { display: none; }
 body.editing main {
@@ -692,6 +714,7 @@ kbd {
   }
   .pane-switch button[aria-pressed="true"] { color: var(--accent); background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 35%, var(--border)); }
   body.editing .editor-pane { border-right: 0; }
+  body.editing .doc-tools { top: 59px; }
   body.editing.show-preview .editor-pane, body.editing:not(.show-preview) .preview-pane { display: none; }
   body.editing .preview-pane { padding: 20px 16px 80px; }
   #editor { padding: 16px 16px 30vh; }
@@ -716,6 +739,7 @@ kbd {
   .dialog-actions .btn, .pane-switch button { height: 44px; }
 }
 @media (hover: none) {
+  .doc-tools { display: none; } /* it only appears on hover; the ⋮ menu has the same actions */
   .copy-btn, .tab-close { opacity: 1; }
   .tab:not([aria-selected="true"]) .tab-close { visibility: hidden; }
 }
@@ -736,7 +760,7 @@ kbd {
     --note: #0969da; --tip: #1a7f37; --important: #8250df; --warning: #9a6700; --caution: #cf222e;
   }
   @page { margin: 16mm 15mm 18mm; }
-  .topbar, .sidebar, .banner, .copy-btn, .anchor, .toast, .welcome, .editor-pane, .pane-switch, .popover, .drop, .dialog,
+  .topbar, .sidebar, .banner, .copy-btn, .anchor, .toast, .welcome, .editor-pane, .pane-switch, .doc-tools, .popover, .drop, .dialog,
   .markdown-body details.frontmatter, .mermaid-loading, .side-resizer, .col-resizer { display: none !important; }
   .column { max-width: none; min-height: 0; }
   main, body.editing main { display: block; height: auto; padding: 0; }
