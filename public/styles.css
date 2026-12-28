@@ -297,7 +297,19 @@ body.empty .sidebar, body.toc-closed .sidebar { display: none; }
 .toc a:hover { color: var(--text); background: var(--bg-soft); }
 .toc a.active { color: var(--accent); background: var(--accent-soft); font-weight: 500; }
 .toc .muted { padding: 4px 8px; font-size: 13px; color: var(--text-soft); }
-.doc-meta { margin-top: auto; padding: 0 8px; font-size: 12px; line-height: 1.5; color: var(--text-soft); }
+/* Stays at the bottom of the sidebar while a long outline scrolls under it; it covers the sidebar's own padding. */
+.doc-meta {
+  position: sticky;
+  bottom: 0;
+  margin: auto -10px -14px -12px;
+  padding: 12px 18px 14px 20px;
+  border-top: 1px solid var(--border);
+  background: var(--bg-chrome);
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-soft);
+}
+.doc-meta:empty { display: none; }
 
 main { flex: 1; min-width: 0; padding: 40px 48px 120px; }
 .column { position: relative; max-width: var(--content-w); min-height: calc(100vh - var(--topbar) - 160px); margin: 0 auto; }
